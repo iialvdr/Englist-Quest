@@ -8,7 +8,7 @@ import { vocabularyWords } from '@/data/vocabulary';
 import { shuffleArray } from '@/utils/shuffle';
 
 export default function DailyChallengeScreen() {
-  const { navigateTo, addScore, state, completeDaily, dispatch } = useGame();
+  const { navigateTo, addScore, state, completeDaily, dispatch, goBack } = useGame();
   const { playSound } = useSoundManager();
   
   const [isPlaying, setIsPlaying] = useState(false);
@@ -92,7 +92,7 @@ export default function DailyChallengeScreen() {
           <button
             onClick={() => {
               playSound('click');
-              navigateTo('title');
+              goBack();
             }}
             className="p-3 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
           >
@@ -192,7 +192,7 @@ export default function DailyChallengeScreen() {
                     </button>
                   )}
                   <button
-                    onClick={() => navigateTo('title')}
+                    onClick={() => goBack()}
                     className="flex-1 py-3 rounded-xl bg-[#FF69B4] text-white font-bold hover:bg-[#FF69B4]/80 transition-all"
                   >
                     Back to Menu

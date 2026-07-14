@@ -163,8 +163,8 @@ export default function StoryAdventure() {
   const handleFinish = () => {
     const isPassed = endingType !== 'bad';
     if (isPassed) {
-      const score = totalScore + 25;
-      const xpEarned = score + (endingType === 'true' ? 50 : endingType === 'good' ? 25 : 10);
+      const score = (totalScore * 5) + (endingType === 'true' ? 200 : endingType === 'good' ? 100 : 50);
+      const xpEarned = score * 4;
       const stars = score >= 800 ? 3 : score >= 500 ? 2 : 1;
       completeLevel(4, score, stars);
       addScore(score, xpEarned);

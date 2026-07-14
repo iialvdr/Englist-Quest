@@ -5,7 +5,7 @@ import { useSoundManager } from '@/hooks/useSoundManager';
 import { allAchievements } from '@/data/achievements';
 
 export default function Achievements() {
-  const { state, navigateTo } = useGame();
+  const { state, goBack } = useGame();
   const { playSound } = useSoundManager();
   const unlockedCount = state.player.achievements.length;
   const totalCount = allAchievements.length;
@@ -21,7 +21,7 @@ export default function Achievements() {
           <button
             onClick={() => {
               playSound('click');
-              navigateTo('title');
+              goBack();
             }}
             className="p-3 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
           >

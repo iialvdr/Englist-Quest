@@ -15,7 +15,7 @@ const levels = [
 ];
 
 export default function LevelSelect() {
-  const { state, dispatch, navigateTo } = useGame();
+  const { state, navigateTo, goBack, dispatch } = useGame();
   const { playSound } = useSoundManager();
   const [selectedLevelId, setSelectedLevelId] = useState<number | null>(null);
   const { completedLevels, levelScores, levelStars } = state.player;
@@ -47,7 +47,7 @@ export default function LevelSelect() {
           <motion.button
             onClick={() => {
               playSound('click');
-              navigateTo('title');
+              goBack();
             }}
             className="p-3 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
             whileHover={{ scale: 1.05 }}

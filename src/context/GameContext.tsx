@@ -323,6 +323,7 @@ interface GameContextType {
   state: GameState;
   dispatch: React.Dispatch<GameAction>;
   navigateTo: (screen: GameScreen) => void;
+  goBack: () => void;
   addScore: (score: number, xp: number) => void;
   completeLevel: (level: number, score: number, stars: number) => void;
   unlockAchievement: (achievementId: string) => void;
@@ -369,7 +370,48 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [cloudLoading, setCloudLoading] = React.useState(false);
 
   const navigateTo = useCallback((screen: GameScreen) => {
+    window.history.pushState({ screen }, '', `#${screen}`);
     dispatch({ type: 'SET_SCREEN', screen });
+  }, []);
+
+  const goBack = useCallback(() => {
+    if (window.history.length > 2) {
+      // If we have history within the app, go back
+      window.history.back();
+    } else {
+      // Fallback to title screen if accessed directly via URL
+      window.history.replaceState({ screen: 'title' }, '', '#title');
+      dispatch({ type: 'SET_SCREEN', screen: 'title' });
+    }
+  }, []);
+
+  // Sync browser back/forward buttons with game screen state
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (event.state && event.state.screen) {
+        dispatch({ type: 'SET_SCREEN', screen: event.state.screen });
+      } else {
+        const hash = window.location.hash.replace('#', '');
+        if (hash) {
+           dispatch({ type: 'SET_SCREEN', screen: hash as GameScreen });
+        } else {
+           dispatch({ type: 'SET_SCREEN', screen: 'title' });
+        }
+      }
+    };
+    
+    window.addEventListener('popstate', handlePopState);
+    
+    // Sync on initial load
+    const hash = window.location.hash.replace('#', '');
+    if (hash && hash !== state.screen) {
+       dispatch({ type: 'SET_SCREEN', screen: hash as GameScreen });
+    } else {
+       window.history.replaceState({ screen: state.screen }, '', `#${state.screen}`);
+    }
+
+    return () => window.removeEventListener('popstate', handlePopState);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const addScore = useCallback((score: number, xp: number) => {
@@ -580,6 +622,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         state,
         dispatch,
         navigateTo,
+        goBack,
         addScore,
         completeLevel,
         unlockAchievement,

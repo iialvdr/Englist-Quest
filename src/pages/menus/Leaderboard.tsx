@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useSoundManager } from '@/hooks/useSoundManager';
 
 export default function Leaderboard() {
-  const { state, navigateTo, cloudLeaderboard, cloudLoading } = useGame();
+  const { state, goBack, cloudLeaderboard, cloudLoading, navigateTo } = useGame();
   const { username } = useAuth();
   const { playSound } = useSoundManager();
   const [filter, setFilter] = useState<'all' | 'week' | 'today'>('all');
@@ -43,7 +43,7 @@ export default function Leaderboard() {
           <button
             onClick={() => {
               playSound('click');
-              navigateTo('title');
+              goBack();
             }}
             className="p-3 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
           >

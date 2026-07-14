@@ -6,7 +6,7 @@ import { useSoundManager } from '@/hooks/useSoundManager';
 import { useAuth } from '@/context/AuthContext';
 
 export default function Settings() {
-  const { state, dispatch, navigateTo } = useGame();
+  const { state, updateSettings, goBack, resetProgress, toggleSound, toggleMusic } = useGame();
   const { playSound } = useSoundManager();
   const { user, username, signOut, updateUsername } = useAuth();
   const { settings } = state;
@@ -36,15 +36,15 @@ export default function Settings() {
 
   const updateSetting = <K extends keyof typeof settings>(key: K, value: typeof settings[K]) => {
     playSound('click');
-    dispatch({ type: 'UPDATE_SETTINGS', settings: { [key]: value } });
+    updateSettings({ [key]: value });
   };
 
   const handleReset = () => {
     playSound('error');
-    dispatch({ type: 'RESET_PROGRESS' });
+    resetProgress();
     localStorage.removeItem('english_quest_save');
     setShowResetConfirm(false);
-    navigateTo('title');
+    goBack();
   };
 
   return (
@@ -58,7 +58,7 @@ export default function Settings() {
             <button
               onClick={() => {
                 playSound('click');
-                navigateTo('title');
+                goBack();
               }}
               className="p-3 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
             >

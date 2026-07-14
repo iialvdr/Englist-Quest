@@ -170,8 +170,8 @@ export default function FinalBoss() {
             origin: { y: 0.5 }
           });
           setGameStatus('won');
-          setPhase('defeated');
-          const score = totalScore + 100;
+          // Boss defeat gives massive points
+          const score = (totalScore * 4) + 1000;
           setTotalScore(score);
           unlockAchievement('shadow_slayer');
           dispatch({
@@ -183,7 +183,7 @@ export default function FinalBoss() {
           setTimeout(() => {
             const stars = score >= 1000 ? 3 : score >= 600 ? 2 : 1;
             completeLevel(6, score, stars);
-            addScore(score, score * 2);
+            addScore(score, score * 5); // Huge XP boost for beating the game
             navigateTo('ending');
           }, 3000);
         }

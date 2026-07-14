@@ -45,7 +45,7 @@ export default function ConversationSimulator() {
 
   // Target score depends on difficulty
   // Max possible score is 180 (3 scenarios * 3 turns * 20 points)
-  const targetScore = state.settings.difficulty === 'hard' ? 160 : state.settings.difficulty === 'medium' ? 120 : 90;
+  const targetScore = state.settings.difficulty === 'hard' ? 400 : state.settings.difficulty === 'medium' ? 300 : 200;
 
   // When scenario/turn changes, send the NPC opener (guarded against double-fire)
   useEffect(() => {
@@ -135,8 +135,10 @@ export default function ConversationSimulator() {
 
     setShowChoices(false);
     const id = ++messageIdCounter.current;
-    setMessages(prev => [...prev, { id, sender: 'player', text: choice.text, score: choice.score }]);
-    setTotalScore(prev => prev + choice.score);
+    // Multiply score by 5 for better scaling
+    const scaledScore = choice.score * 5;
+    setMessages(prev => [...prev, { id, sender: 'player', text: choice.text, score: scaledScore }]);
+    setTotalScore(prev => prev + scaledScore);
 
     // After player message, show NPC reply, then advance
     setTimeout(() => {
@@ -155,7 +157,7 @@ export default function ConversationSimulator() {
             setCurrentScenarioIndex(prev => prev + 1);
           } else {
             // All done!
-            const finalScore = totalScore + choice.score;
+            const finalScore = totalScore + scaledScore;
             if (finalScore >= targetScore) {
               playSound('level_up');
               confetti({ particleCount: 150, spread: 90, origin: { y: 0.5 } });
@@ -170,8 +172,8 @@ export default function ConversationSimulator() {
   const handleFinish = () => {
     const isPassed = totalScore >= targetScore;
     if (isPassed) {
-      const xpEarned = totalScore;
-      const stars = totalScore >= 160 ? 3 : totalScore >= 120 ? 2 : 1;
+      const xpEarned = totalScore * 3;
+      const stars = totalScore >= 750 ? 3 : totalScore >= 500 ? 2 : 1;
       completeLevel(3, totalScore, stars);
       addScore(totalScore, xpEarned);
       unlockAchievement('conversation_expert');

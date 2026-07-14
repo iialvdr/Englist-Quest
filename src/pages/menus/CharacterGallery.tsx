@@ -69,7 +69,7 @@ const characters: Character[] = [
 ];
 
 export default function CharacterGallery() {
-  const { state, navigateTo } = useGame();
+  const { state, goBack } = useGame();
   const { playSound } = useSoundManager();
   const [selectedChar, setSelectedChar] = useState<Character | null>(null);
 
@@ -94,7 +94,7 @@ export default function CharacterGallery() {
           <button
             onClick={() => {
               playSound('click');
-              navigateTo('title');
+              goBack();
             }}
             className="p-3 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
           >

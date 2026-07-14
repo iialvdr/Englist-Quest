@@ -96,7 +96,8 @@ export default function EscapeRoom() {
 
     if (correct) {
       playSound('success');
-      const score = 10;
+      // Harder level gets more points
+      const score = 150;
       setTotalScore(prev => prev + score);
       setSolvedCount(prev => {
         const newCount = prev + 1;
@@ -148,10 +149,10 @@ export default function EscapeRoom() {
   };
 
   const handleFinish = () => {
-    const isPassed = gameStatus === 'won';
+    const isPassed = totalScore >= 450;
     if (isPassed) {
-      const xpEarned = totalScore * 2;
-      const stars = totalScore >= 800 ? 3 : totalScore >= 500 ? 2 : 1;
+      const xpEarned = totalScore * 3;
+      const stars = totalScore >= 750 ? 3 : totalScore >= 600 ? 2 : 1;
       completeLevel(5, totalScore, stars);
       addScore(totalScore, xpEarned);
       unlockAchievement('escape_champion');
@@ -369,7 +370,7 @@ export default function EscapeRoom() {
                     animate={{ opacity: 1, height: 'auto' }}
                   >
                     <p className="font-bold">
-                      {isCorrect ? 'Correct! +10 points' : `Incorrect! Answer: ${currentPuzzle.answer}`}
+                      {isCorrect ? 'Correct! +150 points' : `Incorrect! Answer: ${currentPuzzle.answer}`}
                     </p>
                   </motion.div>
                 )}
@@ -439,12 +440,19 @@ export default function EscapeRoom() {
               )}
               
               <p className="text-white/60 mb-2">Puzzles Solved: {solvedCount}/5</p>
-              <p className="text-white/60 mb-2">Time Remaining: {formatTime(timeLeft)}</p>
-              <p className={`text-xl font-bold mb-6 ${gameStatus === 'won' ? 'text-[#FFE082]' : 'text-red-400'}`}>
+              <p className="text-white/60 mb-2">Target Score: 450</p>
+              <p className={`text-xl font-bold mb-2 ${totalScore >= 450 ? 'text-[#FFE082]' : 'text-red-400'}`}>
                 Score: {totalScore}
               </p>
+              {totalScore >= 450 && (
+                <div className="mt-2 text-center">
+                  <p className="text-[#FFD700] font-bold text-sm">🪙 Coins Earned: +{totalScore}</p>
+                  <p className="text-white/50 text-xs mt-1">Total: {state.player.coins + totalScore} coins</p>
+                </div>
+              )}
+              <p className="text-white/60 mb-2">Time Remaining: {formatTime(timeLeft)}</p>
               
-              <div className="flex gap-3">
+              <div className="flex gap-4">
                 <button
                   onClick={() => {
                     const shuffled = shuffleArray(escapePuzzles).slice(0, 5);

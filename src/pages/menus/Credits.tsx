@@ -4,7 +4,7 @@ import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 
 export default function Credits() {
-  const { navigateTo } = useGame();
+  const { goBack } = useGame();
   const { playSound } = useSoundManager();
 
   const credits = [
@@ -50,7 +50,7 @@ export default function Credits() {
           <button
             onClick={() => {
               playSound('click');
-              navigateTo('title');
+              goBack();
             }}
             className="p-3 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
           >
