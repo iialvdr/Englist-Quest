@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Clock, RotateCcw, ArrowRight, KeyRound, Puzzle, CheckCircle, Lock, Lightbulb } from 'lucide-react';
+import { ChevronLeft, Clock, RotateCcw, ArrowRight, KeyRound, Puzzle, CheckCircle, Lock, Lightbulb, Timer } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';
@@ -337,29 +337,53 @@ export default function EscapeRoom() {
                 </div>
               )}
 
-              {/* Hint */}
-              {currentPuzzle.hint && (
+              {/* Items */}
+              <div className="flex gap-2 mb-4">
+                {/* Hint */}
+                {currentPuzzle.hint && (
+                  <button
+                  onClick={() => {
+                    if (!showHint) {
+                      if ((state.player.inventory?.hints || 0) > 0) {
+                        playSound('click');
+                        useItem('hints');
+                        setShowHint(true);
+                      } else {
+                        playSound('error');
+                      }
+                    }
+                  }}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all ${
+                    showHint ? 'bg-yellow-400/20 text-yellow-400' :
+                    (state.player.inventory?.hints || 0) > 0 ? 'bg-yellow-400/20 text-yellow-400 hover:bg-yellow-400/30' : 'bg-gray-500/20 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  <Lightbulb className="w-4 h-4" />
+                  {showHint ? currentPuzzle.hint : `Hint (${state.player.inventory?.hints || 0})`}
+                </button>
+                )}
+
+                {/* Time Freeze */}
                 <button
-                onClick={() => {
-                  if (!showHint) {
-                    if ((state.player.inventory?.hints || 0) > 0) {
-                      playSound('click');
-                      useItem('hints');
-                      setShowHint(true);
+                  onClick={() => {
+                    if ((state.player.inventory?.freezes || 0) > 0) {
+                      playSound('powerup');
+                      useItem('freezes');
+                      setTimeLeft(prev => prev + 60); // Adds 60 seconds
                     } else {
                       playSound('error');
                     }
-                  }
-                }}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all ${
-                  showHint ? 'bg-yellow-400/20 text-yellow-400' :
-                  (state.player.inventory?.hints || 0) > 0 ? 'bg-yellow-400/20 text-yellow-400 hover:bg-yellow-400/30' : 'bg-gray-500/20 text-gray-500 cursor-not-allowed'
-                }`}
-              >
-                <Lightbulb className="w-4 h-4" />
-                {showHint ? currentPuzzle.hint : `Hint (${state.player.inventory?.hints || 0})`}
-              </button>
-              )}
+                  }}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all ${
+                    (state.player.inventory?.freezes || 0) > 0 
+                      ? 'bg-[#9B4DCA]/20 text-[#9B4DCA] hover:bg-[#9B4DCA]/30' 
+                      : 'bg-gray-500/20 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  <Timer className="w-4 h-4" />
+                  +60s ({state.player.inventory?.freezes || 0})
+                </button>
+              </div>
 
               {/* Result */}
               <AnimatePresence>

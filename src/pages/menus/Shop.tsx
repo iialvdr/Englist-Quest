@@ -11,7 +11,7 @@ export default function Shop() {
     {
       id: 'hints' as const,
       name: 'Hint',
-      description: 'Reveals answers or gives clues when you are stuck.',
+      description: 'Membuka jawaban yang benar atau memberikan petunjuk penting saat kamu kesulitan.',
       icon: Lightbulb,
       color: '#FFE082',
       cost: 300,
@@ -20,7 +20,7 @@ export default function Shop() {
     {
       id: 'shields' as const,
       name: 'Shield',
-      description: 'Protects you from losing health for one mistake.',
+      description: 'Mencegah HP-mu berkurang (kebal) jika kamu melakukan 1 kesalahan saat bermain.',
       icon: Shield,
       color: '#00E5FF',
       cost: 500,
@@ -29,7 +29,7 @@ export default function Shop() {
     {
       id: 'freezes' as const,
       name: 'Time Freeze',
-      description: 'Adds extra time or stops the timer temporarily.',
+      description: 'Menambah batas waktu atau membekukan hitungan mundur sementara agar tidak panik.',
       icon: Timer,
       color: '#9B4DCA',
       cost: 800,

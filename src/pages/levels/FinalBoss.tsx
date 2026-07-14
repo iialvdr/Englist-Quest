@@ -40,6 +40,7 @@ export default function FinalBoss() {
   // Grammar Phase State
   const [grammarQ, setGrammarQ] = useState(grammarQuestions[0]);
   const [grammarResult, setGrammarResult] = useState<'correct' | 'wrong' | null>(null);
+  const [grammarCount, setGrammarCount] = useState(0);
 
   // Conversation Phase State
   const [convQuestion, setConvQuestion] = useState('');
@@ -231,6 +232,8 @@ export default function FinalBoss() {
     } else {
       setCombo(0);
       dealDamageToPlayer(10);
+      setScrambleAnswer('');
+      initVocabularyPhase();
     }
   };
 
@@ -247,13 +250,30 @@ export default function FinalBoss() {
       setTimeout(() => {
         dealDamageToBoss(dmg);
         setTotalScore(prev => prev + 15);
+        setGrammarCount(prev => {
+          const newCount = prev + 1;
+          if (newCount >= 3) {
+            advancePhase();
+            return 0;
+          }
+          return newCount;
+        });
+        
+        // Ensure this is outside the state updater!
+        if (grammarCount + 1 < 3) {
+          setTimeout(() => {
+            initGrammarPhase();
+          }, 500);
+        }
+      }, 500);
+    } else {
+      setCombo(0);
+      setTimeout(() => {
+        dealDamageToPlayer(10);
         setTimeout(() => {
           initGrammarPhase();
         }, 1000);
       }, 500);
-    } else {
-      setCombo(0);
-      setTimeout(() => dealDamageToPlayer(10), 500);
     }
   };
 
@@ -360,7 +380,7 @@ export default function FinalBoss() {
       </AnimatePresence>
 
       {/* Content */}
-      <div className="relative z-10 min-h-screen flex flex-col p-4">
+      <div className="relative z-10 min-h-screen flex flex-col p-4 pt-20">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -499,7 +519,7 @@ export default function FinalBoss() {
             {phase === 'vocabulary' && (
               <div className="text-center">
                 <p className="text-[#FF69B4] font-bold mb-2">Unscramble this word:</p>
-                <p className="text-3xl font-mono font-bold text-white tracking-[0.5em] mb-6">{scrambleWord}</p>
+                <p className="text-2xl md:text-3xl font-mono font-bold text-white tracking-widest md:tracking-[0.5em] mb-6 break-words">{scrambleWord}</p>
                 <input
                   type="text"
                   value={scrambleAnswer}
@@ -546,6 +566,7 @@ export default function FinalBoss() {
                 {grammarResult === 'wrong' && (
                   <p className="text-red-400 text-sm mt-3">{grammarQ.explanation}</p>
                 )}
+                <p className="text-white/40 text-xs mt-4 text-center">{grammarCount + 1}/3 questions this phase</p>
               </div>
             )}
 
