@@ -1,0 +1,643 @@
+import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Swords, Zap, RotateCcw, Crown, Skull, ChevronLeft } from 'lucide-react';
+import { useGame } from '@/context/GameContext';
+import { useSoundManager } from '@/hooks/useSoundManager';
+import confetti from 'canvas-confetti';
+import { vocabularyWords } from '@/data/vocabulary';
+import { grammarQuestions } from '@/data/grammar';
+
+type BossPhase = 'vocabulary' | 'grammar' | 'conversation' | 'reading' | 'defeated';
+
+interface DamageNumber {
+  id: number;
+  value: number;
+  side: 'player' | 'enemy';
+}
+
+export default function FinalBoss() {
+  const { state, navigateTo, completeLevel, unlockAchievement, addScore, dispatch } = useGame();
+  const { playSound } = useSoundManager();
+  const [phase, setPhase] = useState<BossPhase>('vocabulary');
+  const [playerHp, setPlayerHp] = useState(100);
+  const [bossHp, setBossHp] = useState(500);
+  const [bossMaxHp] = useState(500);
+  const [combo, setCombo] = useState(0);
+  const [totalScore, setTotalScore] = useState(0);
+  const [gameStatus, setGameStatus] = useState<'playing' | 'won' | 'lost'>('playing');
+  const [damageNumbers, setDamageNumbers] = useState<DamageNumber[]>([]);
+  const [enemyShaking, setEnemyShaking] = useState(false);
+  const [playerShaking, setPlayerShaking] = useState(false);
+  const [showSlash, setShowSlash] = useState(false);
+  const [showPhaseTransition, setShowPhaseTransition] = useState(false);
+
+  // Vocabulary Phase State
+  const [scrambleWord, setScrambleWord] = useState('');
+  const [scrambleAnswer, setScrambleAnswer] = useState('');
+  const [scrambleTarget, setScrambleTarget] = useState('');
+  const [vocabCount, setVocabCount] = useState(0);
+
+  // Grammar Phase State
+  const [grammarQ, setGrammarQ] = useState(grammarQuestions[0]);
+  const [grammarResult, setGrammarResult] = useState<'correct' | 'wrong' | null>(null);
+
+  // Conversation Phase State
+  const [convQuestion, setConvQuestion] = useState('');
+  const [convOptions, setConvOptions] = useState<string[]>([]);
+  const [convCorrect, setConvCorrect] = useState(0);
+
+  // Reading Phase State
+  const [readingPassage, setReadingPassage] = useState('');
+  const [readingQuestion, setReadingQuestion] = useState('');
+  const [readingOptions, setReadingOptions] = useState<string[]>([]);
+  const [readingCorrect, setReadingCorrect] = useState(0);
+
+  const addDamageNumber = useCallback((value: number, side: 'player' | 'enemy') => {
+    const id = Date.now() + Math.random();
+    setDamageNumbers(prev => [...prev, { id, value, side }]);
+    setTimeout(() => setDamageNumbers(prev => prev.filter(d => d.id !== id)), 1500);
+  }, []);
+
+  const bossPhaseInfo: Record<BossPhase, { name: string; color: string; description: string }> = {
+    vocabulary: { name: 'Phase 1: Vocabulary', color: '#FF69B4', description: 'Unscramble the words!' },
+    grammar: { name: 'Phase 2: Grammar', color: '#4488FF', description: 'Fix the grammar errors!' },
+    conversation: { name: 'Phase 3: Conversation', color: '#00E5FF', description: 'Choose the best response!' },
+    reading: { name: 'Phase 4: Reading', color: '#FFE082', description: 'Answer comprehension questions!' },
+    defeated: { name: 'DEFEATED', color: '#FF0000', description: 'The Shadow Error falls!' },
+  };
+
+  const initVocabularyPhase = useCallback(() => {
+    const word = vocabularyWords[Math.floor(Math.random() * vocabularyWords.length)];
+    const shuffledArray = word.word.split('');
+    let isSame = true;
+    
+    // Fisher-Yates shuffle to ensure it's actually scrambled
+    while (isSame && word.word.length > 1) {
+      for (let i = shuffledArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledArray[i], shuffledArray[j]] = [shuffledArray[j], shuffledArray[i]];
+      }
+      if (shuffledArray.join('') !== word.word) {
+        isSame = false;
+      }
+    }
+    
+    const shuffled = shuffledArray.join(' ');
+    setScrambleTarget(word.word);
+    setScrambleWord(shuffled);
+    setScrambleAnswer('');
+  }, []);
+
+  const initGrammarPhase = useCallback(() => {
+    const idx = Math.floor(Math.random() * grammarQuestions.length);
+    setGrammarQ(grammarQuestions[idx]);
+    setGrammarResult(null);
+  }, []);
+
+  const initConversationPhase = useCallback(() => {
+    const scenarios = [
+      { q: 'A friend says: "Thank you for your help!" What do you say?', options: ['You\'re welcome!', 'No thank YOU!', 'Why?', 'Goodbye.'], correct: 0 },
+      { q: 'Someone asks: "How are you?" Best response:', options: ['I\'m fine, thanks. How are you?', 'Yes.', 'Why do you ask?', 'Go away.'], correct: 0 },
+      { q: 'You want to ask for directions. What do you say?', options: ['Where is the station?', 'Station where?', 'I need station.', 'Tell me station.'], correct: 0 },
+      { q: 'At a restaurant: "Would you like anything to drink?"', options: ['Yes, water please.', 'I don\'t know.', 'Why?', 'No money.'], correct: 0 },
+    ];
+    const s = scenarios[Math.floor(Math.random() * scenarios.length)];
+    setConvQuestion(s.q);
+    setConvOptions(s.options);
+    setConvCorrect(s.correct);
+  }, []);
+
+  const initReadingPhase = useCallback(() => {
+    const passages = [
+      {
+        passage: 'The English language has over 170,000 words in current use. However, an average native speaker knows between 20,000 to 35,000 words. Learning just 3,000 of the most common words will help you understand about 90% of everyday English conversations.',
+        question: 'How many words does an average native speaker know?',
+        options: ['All 170,000 words', '20,000 to 35,000 words', 'Only 3,000 words', '90% of words'],
+        correct: 1,
+      },
+      {
+        passage: 'Reading is one of the best ways to improve your English vocabulary. When you read, you encounter words in context, which helps you understand their meaning naturally. Studies show that reading for just 15 minutes a day can significantly improve language skills over time.',
+        question: 'According to the passage, why is reading good for vocabulary?',
+        options: ['It\'s fast', 'You see words in context', 'It\'s easy', 'It\'s free'],
+        correct: 1,
+      },
+    ];
+    const p = passages[Math.floor(Math.random() * passages.length)];
+    setReadingPassage(p.passage);
+    setReadingQuestion(p.question);
+    setReadingOptions(p.options);
+    setReadingCorrect(p.correct);
+  }, []);
+
+  // Initialize phases
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    initVocabularyPhase();
+  }, [initVocabularyPhase]);
+
+  const advancePhase = () => {
+    const phases: BossPhase[] = ['vocabulary', 'grammar', 'conversation', 'reading'];
+    const currentIdx = phases.indexOf(phase);
+    if (currentIdx < phases.length - 1) {
+      setShowPhaseTransition(true);
+      setTimeout(() => {
+        const nextPhase = phases[currentIdx + 1];
+        setPhase(nextPhase);
+        setShowPhaseTransition(false);
+        if (nextPhase === 'vocabulary') initVocabularyPhase();
+        else if (nextPhase === 'grammar') initGrammarPhase();
+        else if (nextPhase === 'conversation') initConversationPhase();
+        else if (nextPhase === 'reading') initReadingPhase();
+      }, 2000);
+    }
+  };
+
+  const dealDamageToBoss = (damage: number) => {
+    playSound('hit');
+    setShowSlash(true);
+    setEnemyShaking(true);
+    addDamageNumber(damage, 'enemy');
+    setTimeout(() => {
+      setShowSlash(false);
+      setEnemyShaking(false);
+      setBossHp(prev => {
+        const newHp = Math.max(0, prev - damage);
+        if (newHp <= 0) {
+          playSound('level_up');
+          confetti({
+            particleCount: 150,
+            spread: 90,
+            origin: { y: 0.5 }
+          });
+          setGameStatus('won');
+          setPhase('defeated');
+          const score = totalScore + 100;
+          setTotalScore(score);
+          unlockAchievement('shadow_slayer');
+          dispatch({
+            type: 'UPDATE_PLAYER',
+            player: {
+              endingsUnlocked: [...state.player.endingsUnlocked || [], 'true'],
+            },
+          });
+          setTimeout(() => {
+            const stars = score >= 1000 ? 3 : score >= 600 ? 2 : 1;
+            completeLevel(6, score, stars);
+            addScore(score, score * 2);
+            navigateTo('ending');
+          }, 3000);
+        }
+        return newHp;
+      });
+    }, 500);
+  };
+
+  const dealDamageToPlayer = (damage: number) => {
+    playSound('error');
+    setPlayerShaking(true);
+    addDamageNumber(damage, 'player');
+    setTimeout(() => {
+      setPlayerShaking(false);
+      setPlayerHp(prev => {
+        const newHp = Math.max(0, prev - damage);
+        if (newHp <= 0) {
+          setGameStatus('lost');
+        }
+        return newHp;
+      });
+    }, 500);
+  };
+
+  // Vocabulary Phase Handler
+  const handleVocabSubmit = () => {
+    playSound('click');
+    if (!scrambleAnswer) return;
+    const correct = scrambleAnswer.toUpperCase().trim() === scrambleTarget.toUpperCase();
+    if (correct) {
+      const newCombo = combo + 1;
+      setCombo(newCombo);
+      const dmg = 20 + (newCombo > 3 ? 10 : 0);
+      dealDamageToBoss(dmg);
+      setTotalScore(prev => prev + 15);
+      setVocabCount(prev => {
+        const newCount = prev + 1;
+        if (newCount >= 3) {
+          advancePhase();
+          return 0;
+        }
+        return newCount;
+      });
+      initVocabularyPhase();
+    } else {
+      setCombo(0);
+      dealDamageToPlayer(10);
+    }
+  };
+
+  // Grammar Phase Handler
+  const handleGrammarAnswer = (idx: number) => {
+    playSound('click');
+    if (grammarResult) return;
+    const correct = idx === grammarQ.correctIndex;
+    setGrammarResult(correct ? 'correct' : 'wrong');
+    if (correct) {
+      const newCombo = combo + 1;
+      setCombo(newCombo);
+      const dmg = 20 + (newCombo > 3 ? 10 : 0);
+      setTimeout(() => {
+        dealDamageToBoss(dmg);
+        setTotalScore(prev => prev + 15);
+        setTimeout(() => {
+          initGrammarPhase();
+        }, 1000);
+      }, 500);
+    } else {
+      setCombo(0);
+      setTimeout(() => dealDamageToPlayer(10), 500);
+    }
+  };
+
+  // Conversation Phase Handler
+  const handleConvAnswer = (idx: number) => {
+    playSound('click');
+    const correct = idx === convCorrect;
+    if (correct) {
+      const newCombo = combo + 1;
+      setCombo(newCombo);
+      const dmg = 25 + (newCombo > 3 ? 10 : 0);
+      dealDamageToBoss(dmg);
+      setTotalScore(prev => prev + 20);
+      advancePhase();
+    } else {
+      setCombo(0);
+      dealDamageToPlayer(15);
+      initConversationPhase();
+    }
+  };
+
+  // Reading Phase Handler
+  const handleReadingAnswer = (idx: number) => {
+    playSound('click');
+    const correct = idx === readingCorrect;
+    if (correct) {
+      const newCombo = combo + 1;
+      setCombo(newCombo);
+      const dmg = 25 + (newCombo > 3 ? 10 : 0);
+      dealDamageToBoss(dmg);
+      setTotalScore(prev => prev + 20);
+      // This is the final phase - continue until boss defeated
+      setTimeout(() => initReadingPhase(), 1000);
+    } else {
+      setCombo(0);
+      dealDamageToPlayer(15);
+      setTimeout(() => initReadingPhase(), 1000);
+    }
+  };
+
+  return (
+    <div className="relative min-h-screen bg-[#1a0a1a] overflow-hidden">
+      {/* Background */}
+      <div
+        className="absolute inset-0 bg-cover bg-center opacity-40"
+        style={{ backgroundImage: 'url(/images/backgrounds/boss-arena.jpg)' }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#1a0a1a]/80 via-transparent to-[#1a0a1a]/90" />
+
+      {/* Back Button */}
+      <div className="absolute top-4 left-4 z-40">
+        <button
+          onClick={() => {
+            playSound('click');
+            navigateTo('levelSelect');
+          }}
+          className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all backdrop-blur-md border border-white/10"
+        >
+          <ChevronLeft className="w-6 h-6" />
+        </button>
+      </div>
+
+      {/* Lightning Effect */}
+      <div className="absolute inset-0 pointer-events-none">
+        <motion.div
+          className="absolute top-0 left-1/4 w-1 h-full bg-gradient-to-b from-transparent via-[#FF00FF]/30 to-transparent"
+          animate={{ opacity: [0, 0.5, 0] }}
+          transition={{ duration: 3, repeat: Infinity, repeatDelay: 5 }}
+        />
+        <motion.div
+          className="absolute top-0 right-1/3 w-1 h-full bg-gradient-to-b from-transparent via-[#9B4DCA]/30 to-transparent"
+          animate={{ opacity: [0, 0.3, 0] }}
+          transition={{ duration: 2, repeat: Infinity, repeatDelay: 7, delay: 2 }}
+        />
+      </div>
+
+      {/* Damage Numbers */}
+      <AnimatePresence>
+        {damageNumbers.map(d => (
+          <motion.div
+            key={d.id}
+            className={`absolute z-50 font-black text-4xl ${d.side === 'enemy' ? 'text-[#FF00FF] right-1/4' : 'text-red-500 left-1/4'}`}
+            style={{ top: '30%' }}
+            initial={{ opacity: 1, y: 0, scale: 0.5 }}
+            animate={{ opacity: 0, y: -100, scale: 1.5 }}
+            transition={{ duration: 1.2 }}
+          >
+            {d.value}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+
+      {/* Slash Effect */}
+      <AnimatePresence>
+        {showSlash && (
+          <motion.div
+            className="absolute right-1/4 top-1/4 w-40 h-1 bg-gradient-to-r from-transparent via-white to-transparent z-40"
+            style={{ transform: 'rotate(-30deg)' }}
+            initial={{ x: -400, opacity: 0 }}
+            animate={{ x: 400, opacity: [0, 1, 0] }}
+            transition={{ duration: 0.3 }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Content */}
+      <div className="relative z-10 min-h-screen flex flex-col p-4">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Crown className="w-6 h-6 text-[#FF00FF]" />
+            <h1 className="text-xl font-bold text-[#FF00FF]">FINAL BOSS</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Zap className="w-5 h-5 text-[#FFE082]" />
+            <span className="text-[#FFE082] font-bold">x{combo}</span>
+          </div>
+        </div>
+
+        {/* Boss Info */}
+        <div className="text-center mb-4">
+          <p className="text-white/60 text-sm">{bossPhaseInfo[phase].name}</p>
+          <p className="text-sm" style={{ color: bossPhaseInfo[phase].color }}>
+            {bossPhaseInfo[phase].description}
+          </p>
+        </div>
+
+        {/* Combatants */}
+        <div className="flex justify-between items-end mb-6 px-4">
+          {/* Player */}
+          <motion.div
+            className="flex flex-col items-center"
+            animate={playerShaking ? { x: [-10, 10, -5, 5, 0] } : {}}
+            transition={{ duration: 0.5 }}
+          >
+            <div className="relative">
+              <img
+                src="/images/characters/lexi-normal.png"
+                alt="Player"
+                className="w-20 h-20 object-cover rounded-full border-4 border-[#9B4DCA]"
+              />
+              <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-[#9B4DCA] rounded-full flex items-center justify-center">
+                <Swords className="w-3 h-3 text-white" />
+              </div>
+            </div>
+            <p className="text-white font-bold text-sm mt-1">You</p>
+            <div className="w-28 mt-1">
+              <div className="health-bar-container">
+                <motion.div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ background: 'linear-gradient(90deg, #00E5FF, #00B8D4)' }}
+                  animate={{ width: `${playerHp}%` }}
+                />
+              </div>
+              <p className="text-white/60 text-xs text-center">{playerHp}/100</p>
+            </div>
+          </motion.div>
+
+          {/* Boss */}
+          <motion.div
+            className="flex flex-col items-center"
+            animate={enemyShaking ? { x: [-10, 10, -5, 5, 0], scale: [1, 0.9, 1] } : { scale: [1, 1.03, 1] }}
+            transition={enemyShaking ? { duration: 0.5 } : { duration: 4, repeat: Infinity }}
+          >
+            <div className="relative">
+              <img
+                src="/images/characters/shadow-error.png"
+                alt="Shadow Error"
+                className="w-28 h-28 object-cover rounded-full border-4 border-[#FF00FF]"
+                style={{ boxShadow: '0 0 30px rgba(255, 0, 255, 0.5)' }}
+              />
+              <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-[#FF00FF] rounded-full flex items-center justify-center">
+                <Skull className="w-4 h-4 text-white" />
+              </div>
+            </div>
+            <p className="text-[#FF00FF] font-bold text-sm mt-1">Shadow Error</p>
+            <div className="w-36 mt-1">
+              <div className="health-bar-container">
+                <motion.div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ background: 'linear-gradient(90deg, #FF00FF, #FF0000)' }}
+                  animate={{ width: `${(bossHp / bossMaxHp) * 100}%` }}
+                />
+              </div>
+              <p className="text-white/60 text-xs text-center">{bossHp}/{bossMaxHp}</p>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Score */}
+        <div className="text-center mb-4">
+          <p className="text-[#FFE082] font-bold">Score: {totalScore}</p>
+        </div>
+
+        {/* Phase Transition */}
+        <AnimatePresence>
+          {showPhaseTransition && (
+            <motion.div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <motion.h2
+                className="text-4xl font-black text-[#FF00FF]"
+                initial={{ scale: 0 }}
+                animate={{ scale: [0, 1.2, 1] }}
+                transition={{ duration: 0.5 }}
+              >
+                PHASE CHANGE!
+              </motion.h2>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Boss Defeated */}
+        <AnimatePresence>
+          {phase === 'defeated' && (
+            <motion.div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+            >
+              <motion.div className="text-center" initial={{ scale: 0 }} animate={{ scale: 1 }}>
+                <motion.h2
+                  className="text-5xl font-black text-[#FFE082] mb-4"
+                  animate={{ textShadow: ['0 0 20px #FFE082', '0 0 40px #FFE082', '0 0 20px #FFE082'] }}
+                  transition={{ duration: 1, repeat: Infinity }}
+                >
+                  VICTORY!
+                </motion.h2>
+                <p className="text-white text-xl">Shadow Error has been defeated!</p>
+                <p className="text-[#FFE082] text-2xl font-bold mt-4">Final Score: {totalScore}</p>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Game Content */}
+        {gameStatus === 'playing' && !showPhaseTransition && phase !== 'defeated' && (
+          <div className="flex-1 glass-panel rounded-3xl p-6">
+            {/* Vocabulary Phase */}
+            {phase === 'vocabulary' && (
+              <div className="text-center">
+                <p className="text-[#FF69B4] font-bold mb-2">Unscramble this word:</p>
+                <p className="text-3xl font-mono font-bold text-white tracking-[0.5em] mb-6">{scrambleWord}</p>
+                <input
+                  type="text"
+                  value={scrambleAnswer}
+                  onChange={(e) => setScrambleAnswer(e.target.value)}
+                  placeholder="Your answer..."
+                  className="w-full max-w-xs mx-auto px-4 py-3 rounded-xl bg-white/10 border-2 border-[#FF69B4]/50 text-white placeholder-white/30 focus:border-[#FF69B4] focus:outline-none text-center text-lg uppercase mb-4"
+                  onKeyDown={(e) => e.key === 'Enter' && handleVocabSubmit()}
+                />
+                <button
+                  onClick={handleVocabSubmit}
+                  className="px-8 py-3 rounded-xl bg-gradient-to-r from-[#FF69B4] to-[#FF4081] text-white font-bold hover:shadow-lg transition-all"
+                >
+                  Submit
+                </button>
+                <p className="text-white/40 text-xs mt-4">{vocabCount + 1}/3 words this phase</p>
+              </div>
+            )}
+
+            {/* Grammar Phase */}
+            {phase === 'grammar' && (
+              <div>
+                <p className="text-[#4488FF] font-bold mb-4">{grammarQ.question}</p>
+                <div className="space-y-2">
+                  {grammarQ.options.map((opt, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleGrammarAnswer(idx)}
+                      disabled={grammarResult !== null}
+                      className={`w-full text-left px-4 py-3 rounded-xl border-2 transition-all ${
+                        grammarResult === 'correct' && idx === grammarQ.correctIndex
+                          ? 'border-green-500 bg-green-500/20'
+                          : grammarResult === 'wrong' && idx === grammarQ.correctIndex
+                          ? 'border-green-500 bg-green-500/20'
+                          : grammarResult === 'wrong' && idx !== grammarQ.correctIndex
+                          ? 'border-red-500 bg-red-500/20'
+                          : 'border-white/10 bg-white/5 hover:border-[#4488FF]'
+                      }`}
+                    >
+                      <span className="text-[#4488FF] font-bold mr-2">{String.fromCharCode(65 + idx)}.</span>
+                      <span className="text-white">{opt}</span>
+                    </button>
+                  ))}
+                </div>
+                {grammarResult === 'wrong' && (
+                  <p className="text-red-400 text-sm mt-3">{grammarQ.explanation}</p>
+                )}
+              </div>
+            )}
+
+            {/* Conversation Phase */}
+            {phase === 'conversation' && (
+              <div>
+                <p className="text-[#00E5FF] font-bold mb-2">Conversation Challenge:</p>
+                <p className="text-white mb-6">{convQuestion}</p>
+                <div className="space-y-2">
+                  {convOptions.map((opt, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleConvAnswer(idx)}
+                      className="w-full text-left px-4 py-3 rounded-xl border-2 border-white/10 bg-white/5 text-white hover:border-[#00E5FF] hover:bg-[#00E5FF]/10 transition-all"
+                    >
+                      <span className="text-[#00E5FF] font-bold mr-2">{String.fromCharCode(65 + idx)}.</span>
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Reading Phase */}
+            {phase === 'reading' && (
+              <div>
+                <div className="bg-white/5 rounded-xl p-4 mb-4 border border-white/10 max-h-32 overflow-y-auto">
+                  <p className="text-white/80 text-sm">{readingPassage}</p>
+                </div>
+                <p className="text-[#FFE082] font-bold mb-4">{readingQuestion}</p>
+                <div className="space-y-2">
+                  {readingOptions.map((opt, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleReadingAnswer(idx)}
+                      className="w-full text-left px-4 py-3 rounded-xl border-2 border-white/10 bg-white/5 text-white hover:border-[#FFE082] hover:bg-[#FFE082]/10 transition-all"
+                    >
+                      <span className="text-[#FFE082] font-bold mr-2">{String.fromCharCode(65 + idx)}.</span>
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Game Over */}
+        {gameStatus === 'lost' && (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
+            <div className="glass-panel rounded-3xl p-8 max-w-sm w-full mx-4 text-center border-2 border-red-500/30">
+              <Skull className="w-16 h-16 text-red-500 mx-auto mb-4" />
+              <h2 className="text-2xl font-bold text-red-400 mb-2">Level Failed...</h2>
+              <p className="text-white/60 mb-2">Target: Defeat the Shadow Error</p>
+              <p className="text-white/60 mb-4">The Shadow Error was too strong this time.</p>
+              <p className="text-[#FFE082] text-xl font-bold mb-6">Score: {totalScore}</p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    playSound('click');
+                    setPhase('vocabulary');
+                    setPlayerHp(100);
+                    setBossHp(500);
+                    setCombo(0);
+                    setTotalScore(0);
+                    setGameStatus('playing');
+                    setVocabCount(0);
+                    initVocabularyPhase();
+                  }}
+                  className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#FF00FF] to-[#9B4DCA] text-white font-bold hover:shadow-lg transition-all flex items-center justify-center gap-2"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Retry
+                </button>
+                <button
+                  onClick={() => {
+                    playSound('click');
+                    navigateTo('levelSelect');
+                  }}
+                  className="flex-1 py-3 rounded-2xl bg-red-500/20 text-red-300 font-bold hover:bg-red-500/30 transition-all flex items-center justify-center gap-2"
+                >
+                  Menu
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}

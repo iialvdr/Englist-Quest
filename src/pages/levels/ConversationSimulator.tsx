@@ -1,0 +1,409 @@
+import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronLeft, Star, RotateCcw, ArrowRight, MessageCircle, Coins } from 'lucide-react';
+import { useGame } from '@/context/GameContext';
+import { useSoundManager } from '@/hooks/useSoundManager';
+import confetti from 'canvas-confetti';
+import { fullConversationScenarios } from '@/data/conversations';
+import { shuffleArray } from '@/utils/shuffle';
+
+interface ChatMessage {
+  id: number;
+  sender: 'npc' | 'player';
+  text: string;
+  score?: number;
+}
+
+export default function ConversationSimulator() {
+  const { state, navigateTo, completeLevel, unlockAchievement, addScore } = useGame();
+  const { playSound } = useSoundManager();
+
+  const [scenarios] = useState(() =>
+    shuffleArray(fullConversationScenarios).slice(0, 3).map(scenario => ({
+      ...scenario,
+      turns: scenario.turns.map(turn => ({
+        ...turn,
+        playerChoices: shuffleArray([...turn.playerChoices]),
+      })),
+    }))
+  );
+  const [currentScenarioIndex, setCurrentScenarioIndex] = useState(0);
+  const [currentTurnIndex, setCurrentTurnIndex] = useState(0);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [showChoices, setShowChoices] = useState(false);
+  const [totalScore, setTotalScore] = useState(0);
+  const [isTyping, setIsTyping] = useState(false);
+  const [showLevelComplete, setShowLevelComplete] = useState(false);
+  const [typingText, setTypingText] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messageIdCounter = useRef(0);
+  const isHandlingChoice = useRef(false);
+  const lastSentTurn = useRef(''); // guard: prevent double-firing in React Strict Mode
+
+  const currentScenario = scenarios[currentScenarioIndex];
+  const currentTurn = currentScenario?.turns[currentTurnIndex];
+
+  // Target score depends on difficulty
+  // Max possible score is 180 (3 scenarios * 3 turns * 20 points)
+  const targetScore = state.settings.difficulty === 'hard' ? 160 : state.settings.difficulty === 'medium' ? 120 : 90;
+
+  // When scenario/turn changes, send the NPC opener (guarded against double-fire)
+  useEffect(() => {
+    const key = `${currentScenarioIndex}-${currentTurnIndex}`;
+    if (currentTurn && lastSentTurn.current !== key) {
+      lastSentTurn.current = key;
+      isHandlingChoice.current = false;
+      
+      if (currentTurnIndex === 0) {
+        setMessages([]); // Clear chat for a fresh start on a new scenario
+      }
+      
+      sendNpcMessage(currentTurn.npcMessage);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentScenarioIndex, currentTurnIndex]);
+
+  const sendNpcMessage = (text: string) => {
+    setShowChoices(false);
+    setIsTyping(true);
+    setTypingText('');
+
+    if (state.settings.textSpeed === 'instant') {
+      setIsTyping(false);
+      const id = ++messageIdCounter.current;
+      setMessages(prev => [...prev, { id, sender: 'npc', text }]);
+      setShowChoices(true);
+      return;
+    }
+
+    const delay = state.settings.textSpeed === 'slow' ? 60 : state.settings.textSpeed === 'fast' ? 15 : 30;
+    let index = 0;
+    const interval = setInterval(() => {
+      if (index < text.length) {
+        setTypingText(text.slice(0, index + 1));
+        index++;
+      } else {
+        clearInterval(interval);
+        setIsTyping(false);
+        setTypingText('');
+        const id = ++messageIdCounter.current;
+        setMessages(prev => [...prev, { id, sender: 'npc', text }]);
+        setShowChoices(true);
+      }
+    }, delay);
+  };
+
+  const addNpcReply = (text: string, onDone?: () => void) => {
+    setIsTyping(true);
+    setTypingText('');
+
+    if (state.settings.textSpeed === 'instant') {
+      setIsTyping(false);
+      const id = ++messageIdCounter.current;
+      setMessages(prev => [...prev, { id, sender: 'npc', text }]);
+      onDone?.();
+      return;
+    }
+
+    const delay = state.settings.textSpeed === 'slow' ? 60 : state.settings.textSpeed === 'fast' ? 15 : 30;
+    let index = 0;
+    const interval = setInterval(() => {
+      if (index < text.length) {
+        setTypingText(text.slice(0, index + 1));
+        index++;
+      } else {
+        clearInterval(interval);
+        setIsTyping(false);
+        setTypingText('');
+        const id = ++messageIdCounter.current;
+        setMessages(prev => [...prev, { id, sender: 'npc', text }]);
+        onDone?.();
+      }
+    }, delay);
+  };
+
+  const handleChoice = (choiceIndex: number) => {
+    if (isHandlingChoice.current) return; // prevent double-click
+    isHandlingChoice.current = true;
+
+    const choice = currentTurn.playerChoices[choiceIndex];
+    if (!choice) return;
+
+    if (choice.score >= 15) playSound('success');
+    else if (choice.score <= 5) playSound('error');
+    else playSound('click');
+
+    setShowChoices(false);
+    const id = ++messageIdCounter.current;
+    setMessages(prev => [...prev, { id, sender: 'player', text: choice.text, score: choice.score }]);
+    setTotalScore(prev => prev + choice.score);
+
+    // After player message, show NPC reply, then advance
+    setTimeout(() => {
+      addNpcReply(choice.response, () => {
+        const isLastTurn = currentTurnIndex >= currentScenario.turns.length - 1;
+        const isLastScenario = currentScenarioIndex >= scenarios.length - 1;
+
+        setTimeout(() => {
+          if (!isLastTurn) {
+            // Next turn in same scenario
+            setCurrentTurnIndex(prev => prev + 1);
+          } else if (!isLastScenario) {
+            // Next scenario
+            playSound('success');
+            setCurrentTurnIndex(0);
+            setCurrentScenarioIndex(prev => prev + 1);
+          } else {
+            // All done!
+            const finalScore = totalScore + choice.score;
+            if (finalScore >= targetScore) {
+              playSound('level_up');
+              confetti({ particleCount: 150, spread: 90, origin: { y: 0.5 } });
+            }
+            setShowLevelComplete(true);
+          }
+        }, 1500);
+      });
+    }, 400);
+  };
+
+  const handleFinish = () => {
+    const isPassed = totalScore >= targetScore;
+    if (isPassed) {
+      const xpEarned = totalScore;
+      const stars = totalScore >= 160 ? 3 : totalScore >= 120 ? 2 : 1;
+      completeLevel(3, totalScore, stars);
+      addScore(totalScore, xpEarned);
+      unlockAchievement('conversation_expert');
+    }
+    navigateTo('levelSelect');
+  };
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, typingText]);
+
+  const totalTurns = scenarios.reduce((a, s) => a + s.turns.length, 0);
+  const completedTurns = scenarios.slice(0, currentScenarioIndex).reduce((a, s) => a + s.turns.length, 0) + currentTurnIndex;
+
+  return (
+    <div className="relative min-h-screen bg-[#2B203C] overflow-hidden flex flex-col">
+      <div className="absolute inset-0 bg-gradient-to-b from-[#1A1228] via-[#2B203C] to-[#1A1228]" />
+
+      <div className="relative z-10 flex flex-col h-screen max-w-7xl mx-auto w-full">
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/5 backdrop-blur-sm flex-shrink-0">
+          <button onClick={() => { playSound('click'); navigateTo('levelSelect'); }}
+            className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all">
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+          <div className="text-center">
+            <h1 className="text-xl font-black text-[#00E5FF]">Conversation Simulator</h1>
+            <div className="flex items-center justify-center gap-2 mt-1">
+              {scenarios.map((s, i) => (
+                <div key={i} className={`text-xs font-bold px-2 py-0.5 rounded-full transition-all ${
+                  i < currentScenarioIndex ? 'bg-green-500/30 text-green-400' :
+                  i === currentScenarioIndex ? 'bg-[#00E5FF]/20 text-[#00E5FF]' :
+                  'bg-white/10 text-white/40'
+                }`}>
+                  {i < currentScenarioIndex ? '✓' : i + 1}. {s.title}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 bg-[#FFE082]/10 px-4 py-2 rounded-xl border border-[#FFE082]/20">
+            <Star className="w-5 h-5 text-[#FFE082]" />
+            <span className="text-[#FFE082] font-black text-lg">{totalScore}</span>
+          </div>
+        </div>
+
+        {/* Main Split Layout */}
+        <div className="flex flex-1 overflow-hidden">
+
+          {/* Left: NPC Panel (desktop only) */}
+          <div className="hidden md:flex flex-col items-center justify-between w-72 lg:w-80 flex-shrink-0 border-r border-white/10 bg-white/3 p-6">
+            <div className="flex flex-col items-center gap-4 text-center w-full">
+              <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }} className="relative">
+                <div className="absolute inset-0 rounded-full bg-[#00E5FF]/20 blur-2xl scale-150" />
+                <img src="/images/characters/echo-normal.png" alt="Echo"
+                  className="relative w-40 h-40 lg:w-48 lg:h-48 object-contain drop-shadow-2xl" />
+              </motion.div>
+              <div>
+                <p className="text-[#00E5FF] font-black text-xl">Echo</p>
+                <p className="text-white/50 text-sm">Your conversation partner</p>
+              </div>
+              <div className="glass-panel rounded-2xl p-4 w-full text-left">
+                <p className="text-white/40 text-xs uppercase tracking-widest mb-1">Current Scenario</p>
+                <p className="text-white font-bold text-sm">{currentScenario?.title}</p>
+                <p className="text-white/40 text-xs mt-1">Turn {currentTurnIndex + 1} of {currentScenario?.turns.length}</p>
+              </div>
+            </div>
+            <div className="w-full glass-panel rounded-2xl p-4">
+              <p className="text-white/40 text-xs uppercase tracking-widest mb-3">Overall Progress</p>
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-white/60">Scenario</span>
+                  <span className="text-[#00E5FF] font-bold">{currentScenarioIndex + 1} / {scenarios.length}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-white/60">Total Score</span>
+                  <span className="text-[#FFE082] font-bold">{totalScore}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-white/60">Target</span>
+                  <span className="text-white/60">{targetScore} pts</span>
+                </div>
+                <div className="w-full bg-white/10 rounded-full h-2 mt-2">
+                  <div className="h-2 rounded-full bg-gradient-to-r from-[#00E5FF] to-[#9B4DCA] transition-all duration-700"
+                    style={{ width: `${Math.min((completedTurns / totalTurns) * 100, 100)}%` }} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Chat Panel */}
+          <div className="flex-1 flex flex-col overflow-hidden">
+
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
+              {messages.length === 0 && (
+                <div className="flex flex-col items-center justify-center h-full text-center">
+                  <img src="/images/characters/echo-normal.png" alt="Echo"
+                    className="w-20 h-20 rounded-full mx-auto mb-4 border-2 border-[#00E5FF] md:hidden" />
+                  <MessageCircle className="w-12 h-12 text-[#00E5FF]/30 mx-auto mb-3" />
+                  <p className="text-white/40">Echo is getting ready to chat…</p>
+                </div>
+              )}
+
+              <AnimatePresence initial={false}>
+                {messages.map((msg) => (
+                  <motion.div key={msg.id}
+                    className={`flex ${msg.sender === 'player' ? 'justify-end' : 'justify-start'}`}
+                    initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+                    <div className={`flex items-end gap-3 max-w-[75%] ${msg.sender === 'player' ? 'flex-row-reverse' : ''}`}>
+                      <img
+                        src={msg.sender === 'player' ? '/images/characters/lexi-normal.png' : '/images/characters/echo-normal.png'}
+                        alt={msg.sender}
+                        className={`w-9 h-9 rounded-full border flex-shrink-0 ${msg.sender === 'player' ? 'border-[#9B4DCA]' : 'border-[#00E5FF]'}`}
+                      />
+                      <div>
+                        <div className={`px-4 py-3 rounded-2xl shadow-lg ${
+                          msg.sender === 'player'
+                            ? 'bg-gradient-to-br from-[#9B4DCA] to-[#7B3FA0] text-white rounded-br-sm'
+                            : 'bg-white/10 backdrop-blur text-white rounded-bl-sm border border-white/10'
+                        }`}>
+                          <p className="text-sm leading-relaxed">{msg.text}</p>
+                        </div>
+                        {msg.score !== undefined && state.settings.difficulty !== 'hard' && (
+                          <p className={`text-xs mt-1 font-bold flex items-center gap-1 ${msg.sender === 'player' ? 'justify-end' : ''} ${
+                            msg.score >= 15 ? 'text-green-400' : msg.score > 5 ? 'text-[#FFE082]' : 'text-red-400'
+                          }`}>
+                            {msg.score >= 15 ? '⭐ Excellent! ' : msg.score <= 5 ? '❌ ' : '✓ '}
+                            +{msg.score} pts
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+
+              {/* Typing bubble */}
+              {isTyping && (
+                <motion.div className="flex items-center gap-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <img src="/images/characters/echo-normal.png" alt="Echo"
+                    className="w-9 h-9 rounded-full border border-[#00E5FF] flex-shrink-0" />
+                  <div className="bg-white/10 backdrop-blur rounded-2xl rounded-bl-sm px-4 py-3 border border-white/10 max-w-[75%]">
+                    <p className="text-white text-sm">{typingText || '…'}<span className="animate-typing-cursor">|</span></p>
+                  </div>
+                </motion.div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Choice Buttons */}
+            <AnimatePresence>
+              {showChoices && !isTyping && currentTurn && (
+                <motion.div className="p-4 md:p-6 border-t border-white/10 bg-white/5 backdrop-blur-sm flex-shrink-0"
+                  initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }}>
+                  <p className="text-white/40 text-xs mb-3 flex items-center gap-2 uppercase tracking-widest">
+                    <MessageCircle className="w-3 h-3" /> Choose your response:
+                  </p>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                    {currentTurn.playerChoices.map((choice, i) => (
+                      <motion.button key={i} onClick={() => handleChoice(i)}
+                        className="w-full text-left px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm hover:bg-[#00E5FF]/10 hover:border-[#00E5FF]/40 transition-all"
+                        whileHover={{ scale: 1.01, x: 4 }} whileTap={{ scale: 0.99 }}
+                        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
+                        <span className="text-[#00E5FF]/60 font-bold mr-2">{String.fromCharCode(65 + i)}.</span>
+                        {choice.text}
+                      </motion.button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+
+      {/* Level Complete Modal */}
+      <AnimatePresence>
+        {showLevelComplete && (
+          <motion.div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <motion.div className={`glass-panel rounded-3xl p-8 max-w-md w-full text-center border-2 ${
+              totalScore >= targetScore ? 'border-[#FFE082]/30' : 'border-red-500/30'
+            }`} initial={{ scale: 0.8, y: 50 }} animate={{ scale: 1, y: 0 }}>
+              {totalScore >= targetScore ? (
+                <>
+                  <Star className="w-16 h-16 text-[#FFE082] mx-auto mb-4" />
+                  <h2 className="text-2xl font-bold text-white mb-2">Conversations Complete!</h2>
+                </>
+              ) : (
+                <>
+                  <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto mb-4">
+                    <span className="text-3xl">❌</span>
+                  </div>
+                  <h2 className="text-2xl font-bold text-red-400 mb-2">Level Failed!</h2>
+                  <p className="text-white/60 mb-2">Target Score: {targetScore}</p>
+                </>
+              )}
+              <p className="text-white/60 mb-4">You completed {scenarios.length} scenarios!</p>
+              <p className={`text-2xl font-black mb-2 ${totalScore >= targetScore ? 'text-[#FFE082]' : 'text-red-400'}`}>
+                Score: {totalScore}
+              </p>
+              {totalScore >= targetScore && (
+                <div className="bg-[#FFD700]/10 border border-[#FFD700]/30 rounded-xl px-4 py-3 mb-6">
+                  <p className="text-[#FFD700] font-bold text-sm flex items-center justify-center gap-2">
+                    <Coins className="w-4 h-4" /> Coins Earned: +{totalScore}
+                  </p>
+                  <p className="text-white/50 text-xs mt-1">Total: {state.player.coins + totalScore} coins</p>
+                </div>
+              )}
+              <div className="flex gap-3">
+                <button
+                  onClick={() => { window.location.reload(); }}
+                  className="flex-1 py-3 rounded-2xl bg-white/10 text-white hover:bg-white/20 transition-all flex items-center justify-center gap-2">
+                  <RotateCcw className="w-4 h-4" /> Retry
+                </button>
+                {totalScore >= targetScore ? (
+                  <button onClick={() => { playSound('click'); handleFinish(); }}
+                    className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#00E5FF] to-[#00B8D4] text-white font-bold hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                    Continue <ArrowRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button onClick={() => { playSound('click'); navigateTo('levelSelect'); }}
+                    className="flex-1 py-3 rounded-2xl bg-red-500/20 text-red-300 font-bold hover:bg-red-500/30 transition-all flex items-center justify-center gap-2">
+                    Menu
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

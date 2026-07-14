@@ -1,0 +1,322 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Open+Sans:wght@400;600;700&display=swap');
+
+/* Global Game Styles */
+* {
+  font-family: 'Nunito', 'Open Sans', sans-serif;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #2B203C;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #9B4DCA;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B76DE0;
+}
+
+/* Animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 5px rgba(155, 77, 202, 0.5); }
+  50% { box-shadow: 0 0 20px rgba(155, 77, 202, 0.8), 0 0 40px rgba(155, 77, 202, 0.4); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+@keyframes damage-float {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-50px); }
+}
+
+@keyframes slide-up {
+  0% { transform: translateY(100%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes slide-in-right {
+  0% { transform: translateX(100%); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes fade-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes typing-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 0; transform: scale(0); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes bounce-in {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes confetti-fall {
+  0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+@keyframes tile-flip {
+  0% { transform: rotateX(0deg); }
+  50% { transform: rotateX(90deg); }
+  100% { transform: rotateX(0deg); }
+}
+
+@keyframes health-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes enemy-idle {
+  0%, 100% { transform: translateY(0) scale(1); }
+  25% { transform: translateY(-5px) scale(1.02); }
+  75% { transform: translateY(5px) scale(0.98); }
+}
+
+@keyframes attack-slash {
+  0% { transform: translateX(-100%) rotate(-45deg); opacity: 0; }
+  50% { transform: translateX(0) rotate(-45deg); opacity: 1; }
+  100% { transform: translateX(100%) rotate(-45deg); opacity: 0; }
+}
+
+/* Utility Classes */
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.animate-shake {
+  animation: shake 0.5s ease-in-out;
+}
+
+.animate-damage-float {
+  animation: damage-float 1.5s ease-out forwards;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.4s ease-out;
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.5s ease-out;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-typing-cursor {
+  animation: typing-cursor 0.8s step-end infinite;
+}
+
+.animate-sparkle {
+  animation: sparkle 2s ease-in-out infinite;
+}
+
+.animate-bounce-in {
+  animation: bounce-in 0.5s ease-out;
+}
+
+.animate-tile-flip {
+  animation: tile-flip 0.5s ease-in-out;
+}
+
+.animate-health-shake {
+  animation: health-shake 0.5s ease-in-out;
+}
+
+.animate-enemy-idle {
+  animation: enemy-idle 3s ease-in-out infinite;
+}
+
+/* Glassmorphism */
+.glass-panel {
+  background: rgba(43, 32, 60, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(155, 77, 202, 0.3);
+}
+
+.glass-panel-light {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Neon Glow Effects */
+.glow-purple {
+  box-shadow: 0 0 15px rgba(155, 77, 202, 0.6), 0 0 30px rgba(155, 77, 202, 0.3);
+}
+
+.glow-cyan {
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.6), 0 0 30px rgba(0, 229, 255, 0.3);
+}
+
+.glow-pink {
+  box-shadow: 0 0 15px rgba(255, 0, 255, 0.6), 0 0 30px rgba(255, 0, 255, 0.3);
+}
+
+.glow-yellow {
+  box-shadow: 0 0 15px rgba(255, 224, 130, 0.6), 0 0 30px rgba(255, 224, 130, 0.3);
+}
+
+.text-glow-purple {
+  text-shadow: 0 0 10px rgba(155, 77, 202, 0.8), 0 0 20px rgba(155, 77, 202, 0.4);
+}
+
+.text-glow-cyan {
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.8), 0 0 20px rgba(0, 229, 255, 0.4);
+}
+
+.text-glow-pink {
+  text-shadow: 0 0 10px rgba(255, 0, 255, 0.8), 0 0 20px rgba(255, 0, 255, 0.4);
+}
+
+/* Button Styles */
+.game-btn {
+  @apply px-6 py-3 rounded-2xl font-bold text-white transition-all duration-200;
+  background: linear-gradient(135deg, #9B4DCA 0%, #7B3FA0 100%);
+  border: 2px solid rgba(155, 77, 202, 0.5);
+}
+
+.game-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(155, 77, 202, 0.5);
+  border-color: rgba(155, 77, 202, 0.8);
+}
+
+.game-btn:active {
+  transform: translateY(0);
+}
+
+.game-btn-cyan {
+  @apply px-6 py-3 rounded-2xl font-bold text-white transition-all duration-200;
+  background: linear-gradient(135deg, #00E5FF 0%, #00B8D4 100%);
+  border: 2px solid rgba(0, 229, 255, 0.5);
+}
+
+.game-btn-cyan:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 229, 255, 0.5);
+}
+
+.game-btn-pink {
+  @apply px-6 py-3 rounded-2xl font-bold text-white transition-all duration-200;
+  background: linear-gradient(135deg, #FF00FF 0%, #D500F9 100%);
+  border: 2px solid rgba(255, 0, 255, 0.5);
+}
+
+.game-btn-pink:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(255, 0, 255, 0.5);
+}
+
+/* Health Bar */
+.health-bar-container {
+  @apply h-4 rounded-full overflow-hidden bg-gray-700;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.health-bar-fill {
+  @apply h-full rounded-full transition-all duration-500;
+  background: linear-gradient(90deg, #FF00FF 0%, #FF4081 100%);
+}
+
+/* XP Bar */
+.xp-bar-container {
+  @apply h-2 rounded-full overflow-hidden bg-gray-700;
+}
+
+.xp-bar-fill {
+  @apply h-full rounded-full transition-all duration-500;
+  background: linear-gradient(90deg, #00E5FF 0%, #00B8D4 100%);
+}
+
+/* Particle Background */
+.particle-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Dialogue Box */
+.dialogue-box {
+  @apply rounded-3xl p-6;
+  background: linear-gradient(180deg, rgba(43, 32, 60, 0.95) 0%, rgba(76, 42, 105, 0.95) 100%);
+  border: 2px solid rgba(155, 77, 202, 0.4);
+  box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* Wordle Tile */
+.wordle-tile {
+  @apply w-14 h-14 flex items-center justify-center text-2xl font-bold rounded-lg border-2 transition-all duration-300;
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.wordle-tile.correct {
+  background: #4CAF50;
+  border-color: #4CAF50;
+}
+
+.wordle-tile.present {
+  background: #FFC107;
+  border-color: #FFC107;
+}
+
+.wordle-tile.absent {
+  background: #616161;
+  border-color: #616161;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .wordle-tile {
+    @apply w-10 h-10 text-xl;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
