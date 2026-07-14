@@ -58,7 +58,7 @@ export default function DailyChallengeScreen() {
       
       if (score >= 3 && !isCompleted) {
         completeDaily();
-        addScore(score * 20, 50);
+        addScore(score * 100, score * 50);
         dispatch({ type: 'ADD_ITEM', item: 'hints', amount: 1 });
         dispatch({ type: 'ADD_ITEM', item: 'shields', amount: 1 });
         setJustWon(true);
@@ -177,7 +177,7 @@ export default function DailyChallengeScreen() {
                   {justWon && (
                     <div className="mt-4 p-4 bg-white/5 rounded-xl border border-white/10 text-green-400 font-bold">
                       <p>Rewards Earned:</p>
-                      <p className="text-white">+1 Hint, +1 Shield, +{score * 20} Coins & Score</p>
+                      <p className="text-white">+1 Hint, +1 Shield, +{score * 100} Coins & Score</p>
                     </div>
                   )}
                 </div>

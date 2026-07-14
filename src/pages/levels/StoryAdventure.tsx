@@ -25,7 +25,7 @@ const characterImages: Record<string, string> = {
 };
 
 export default function StoryAdventure() {
-  const { state, navigateTo, completeLevel, unlockAchievement, addScore, dispatch } = useGame();
+  const { state, navigateTo, completeLevel, unlockAchievement, addScore, dispatch, goBack } = useGame();
   const { playSound } = useSoundManager();
   const [sceneIndex, setSceneIndex] = useState(0);
   const [dialogueIndex, setDialogueIndex] = useState(0);
@@ -170,7 +170,7 @@ export default function StoryAdventure() {
       addScore(score, xpEarned);
       unlockAchievement('bookworm');
     }
-    navigateTo('levelSelect');
+    goBack();
   };
 
   const speakerColor = characterColors[currentDialogue?.speaker || 'Narrator'] || '#FFFFFF';
@@ -237,7 +237,7 @@ export default function StoryAdventure() {
               <button
                 onClick={() => {
                   playSound('click');
-                  navigateTo('levelSelect');
+                  goBack();
                 }}
                 className="flex-1 py-3 rounded-2xl bg-red-500/20 text-red-300 font-bold hover:bg-red-500/30 transition-all flex items-center justify-center gap-2"
               >
@@ -268,7 +268,7 @@ export default function StoryAdventure() {
           onClick={(e) => {
             e.stopPropagation();
             playSound('click');
-            navigateTo('levelSelect');
+            goBack();
           }}
           className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all backdrop-blur-md border border-white/10"
         >
@@ -315,7 +315,7 @@ export default function StoryAdventure() {
         onClick={(e) => {
           e.stopPropagation();
           playSound('click');
-          navigateTo('levelSelect');
+          goBack();
         }}
       >
         <ChevronLeft className="w-6 h-6" />

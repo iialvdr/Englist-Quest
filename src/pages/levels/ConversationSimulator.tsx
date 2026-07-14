@@ -15,7 +15,7 @@ interface ChatMessage {
 }
 
 export default function ConversationSimulator() {
-  const { state, navigateTo, completeLevel, unlockAchievement, addScore } = useGame();
+  const { state, navigateTo, completeLevel, unlockAchievement, addScore, goBack } = useGame();
   const { playSound } = useSoundManager();
 
   const [scenarios] = useState(() =>
@@ -178,7 +178,7 @@ export default function ConversationSimulator() {
       addScore(totalScore, xpEarned);
       unlockAchievement('conversation_expert');
     }
-    navigateTo('levelSelect');
+    goBack();
   };
 
   useEffect(() => {
@@ -196,7 +196,7 @@ export default function ConversationSimulator() {
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/5 backdrop-blur-sm flex-shrink-0">
-          <button onClick={() => { playSound('click'); navigateTo('levelSelect'); }}
+          <button onClick={() => { playSound('click'); goBack(); }}
             className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all">
             <ChevronLeft className="w-6 h-6" />
           </button>
@@ -396,7 +396,7 @@ export default function ConversationSimulator() {
                     Continue <ArrowRight className="w-4 h-4" />
                   </button>
                 ) : (
-                  <button onClick={() => { playSound('click'); navigateTo('levelSelect'); }}
+                  <button onClick={() => { playSound('click'); goBack(); }}
                     className="flex-1 py-3 rounded-2xl bg-red-500/20 text-red-300 font-bold hover:bg-red-500/30 transition-all flex items-center justify-center gap-2">
                     Menu
                   </button>

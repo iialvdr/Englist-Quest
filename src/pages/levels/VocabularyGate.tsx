@@ -21,7 +21,7 @@ interface GameTile {
 }
 
 export default function VocabularyGate() {
-  const { navigateTo, completeLevel, unlockAchievement, addScore, state, useItem } = useGame();
+  const { navigateTo, completeLevel, unlockAchievement, addScore, state, useItem, goBack } = useGame();
   const { playSound } = useSoundManager();
   const [initialWords] = useState(() => getRandomWords(5, state.settings.difficulty));
   const [words, setWords] = useState<VocabularyWord[]>(initialWords);
@@ -223,7 +223,7 @@ export default function VocabularyGate() {
         unlockAchievement('perfect_score');
       }
     }
-    navigateTo('levelSelect');
+    goBack();
   };
 
   const currentRow = getNextEmptyRow();
@@ -240,7 +240,7 @@ export default function VocabularyGate() {
           <button
             onClick={() => {
               playSound('click');
-              navigateTo('levelSelect');
+              goBack();
             }}
             className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
           >
@@ -440,7 +440,7 @@ export default function VocabularyGate() {
                   <button
                     onClick={() => {
                       playSound('click');
-                      navigateTo('levelSelect');
+                      goBack();
                     }}
                     className="flex-1 py-3 rounded-2xl bg-red-500/20 text-red-300 font-bold hover:bg-red-500/30 transition-all flex items-center justify-center gap-2"
                   >

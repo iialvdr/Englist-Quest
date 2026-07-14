@@ -76,7 +76,10 @@
 
 /* Accessibility Settings */
 .font-dyslexia * {
-  font-family: "OpenDyslexic", "Comic Sans MS", sans-serif !important;
+  font-family: "Lexend", "OpenDyslexic", "Comic Sans MS", sans-serif !important;
+  letter-spacing: 0.05em !important;
+  word-spacing: 0.1em !important;
+  line-height: 1.6 !important;
 }
 
 html.text-small {

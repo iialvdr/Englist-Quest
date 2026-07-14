@@ -16,7 +16,7 @@ interface DamageNumber {
 }
 
 export default function FinalBoss() {
-  const { state, navigateTo, completeLevel, unlockAchievement, addScore, dispatch } = useGame();
+  const { state, navigateTo, completeLevel, unlockAchievement, addScore, dispatch, goBack } = useGame();
   const { playSound } = useSoundManager();
   const [phase, setPhase] = useState<BossPhase>('vocabulary');
   const [playerHp, setPlayerHp] = useState(100);
@@ -308,7 +308,7 @@ export default function FinalBoss() {
         <button
           onClick={() => {
             playSound('click');
-            navigateTo('levelSelect');
+            goBack();
           }}
           className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all backdrop-blur-md border border-white/10"
         >
@@ -627,7 +627,7 @@ export default function FinalBoss() {
                 <button
                   onClick={() => {
                     playSound('click');
-                    navigateTo('levelSelect');
+                    goBack();
                   }}
                   className="flex-1 py-3 rounded-2xl bg-red-500/20 text-red-300 font-bold hover:bg-red-500/30 transition-all flex items-center justify-center gap-2"
                 >

@@ -16,7 +16,7 @@ interface DamageNumber {
 }
 
 export default function GrammarDefense() {
-  const { navigateTo, completeLevel, unlockAchievement, addScore, state, useItem } = useGame();
+  const { navigateTo, completeLevel, unlockAchievement, addScore, state, useItem, goBack } = useGame();
   const { playSound } = useSoundManager();
   const [questions, setQuestions] = useState(shuffleArray(grammarQuestions).slice(0, 10));
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -145,7 +145,7 @@ export default function GrammarDefense() {
         unlockAchievement('grammar_god');
       }
     }
-    navigateTo('levelSelect');
+    goBack();
   };
 
   const answerLabels = ['A', 'B', 'C', 'D'];
@@ -165,7 +165,7 @@ export default function GrammarDefense() {
         <button
           onClick={() => {
             playSound('click');
-            navigateTo('levelSelect');
+            goBack();
           }}
           className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all backdrop-blur-md border border-white/10"
         >
@@ -211,7 +211,7 @@ export default function GrammarDefense() {
             <button
               onClick={() => {
                 playSound('click');
-                navigateTo('levelSelect');
+                goBack();
               }}
               className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
             >
@@ -487,7 +487,7 @@ export default function GrammarDefense() {
                   <button
                     onClick={() => {
                       playSound('click');
-                      navigateTo('levelSelect');
+                      goBack();
                     }}
                     className="flex-1 py-3 rounded-2xl bg-red-500/20 text-red-300 font-bold hover:bg-red-500/30 transition-all flex items-center justify-center gap-2"
                   >

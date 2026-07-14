@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, Volume2, Type, RotateCcw, AlertTriangle, LogOut, LogIn, User, Edit2, Check, X } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
@@ -11,6 +11,7 @@ export default function Settings() {
   const { user, username, signOut, updateUsername } = useAuth();
   const { settings } = state;
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isEditingUsername, setIsEditingUsername] = useState(false);
   const [newUsername, setNewUsername] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
@@ -45,6 +46,18 @@ export default function Settings() {
     localStorage.removeItem('english_quest_save');
     setShowResetConfirm(false);
     goBack();
+  };
+
+  const handleLogout = async () => {
+    playSound('click');
+    await signOut();
+    dispatch({ type: 'RESET_PROGRESS' });
+    localStorage.removeItem('english_quest_save');
+    localStorage.removeItem('english_quest_guest');
+    setShowLogoutConfirm(false);
+    // Use window.history to clear state and go to title
+    window.history.replaceState({ screen: 'title' }, '', '#title');
+    dispatch({ type: 'SET_SCREEN', screen: 'title' });
   };
 
   return (
@@ -228,52 +241,23 @@ export default function Settings() {
               <div className="flex items-center justify-between">
                 <div className="flex-1">
                   <p className="text-white/70 text-sm mb-1">Logged in as</p>
-                  {isEditingUsername ? (
-                    <div className="flex flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={newUsername}
-                          onChange={(e) => setNewUsername(e.target.value)}
-                          className={`bg-white/10 border ${usernameError ? 'border-red-500' : 'border-white/20'} rounded-lg px-3 py-1 text-white w-full max-w-[200px]`}
-                          autoFocus
-                          disabled={isUpdating}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleSaveUsername();
-                            if (e.key === 'Escape') setIsEditingUsername(false);
-                          }}
-                        />
-                        <button onClick={handleSaveUsername} disabled={isUpdating} className="p-1.5 bg-[#00E5FF]/20 text-[#00E5FF] rounded-lg hover:bg-[#00E5FF]/30 disabled:opacity-50">
-                          <Check className="w-4 h-4" />
-                        </button>
-                        <button onClick={() => setIsEditingUsername(false)} disabled={isUpdating} className="p-1.5 bg-white/10 text-white/70 rounded-lg hover:bg-white/20 disabled:opacity-50">
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                      {usernameError && (
-                        <span className="text-red-400 text-xs">{usernameError}</span>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <p className="text-white font-semibold">{username}</p>
-                      <button 
-                        onClick={() => { setNewUsername(username); setIsEditingUsername(true); }}
-                        className="p-1 text-white/50 hover:text-white transition-colors"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <p className="text-white font-semibold">{username}</p>
+                    <button 
+                      onClick={() => { 
+                        setNewUsername(username); 
+                        setIsEditingUsername(true); 
+                      }}
+                      className="p-1 text-white/50 hover:text-white transition-colors"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 <button
-                  onClick={async () => {
+                  onClick={() => {
                     playSound('click');
-                    await signOut();
-                    dispatch({ type: 'RESET_PROGRESS' });
-                    localStorage.removeItem('english_quest_save');
-                    localStorage.removeItem('english_quest_guest');
-                    navigateTo('title');
+                    setShowLogoutConfirm(true);
                   }}
                   className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-all"
                 >
@@ -352,6 +336,106 @@ export default function Settings() {
           </div>
         </div>
       </div>
+
+      {/* Popups */}
+      <AnimatePresence>
+        {/* Username Edit Modal */}
+        {isEditingUsername && (
+          <motion.div 
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="glass-panel p-8 rounded-3xl w-full max-w-md"
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+            >
+              <h2 className="text-2xl font-bold text-white mb-2">Change Username</h2>
+              <p className="text-white/60 mb-6 text-sm">Enter a new username for your account.</p>
+              
+              <div className="mb-6">
+                <input
+                  type="text"
+                  value={newUsername}
+                  onChange={(e) => setNewUsername(e.target.value)}
+                  className={`w-full bg-black/30 border-2 ${usernameError ? 'border-red-500' : 'border-white/20'} rounded-xl px-4 py-3 text-white focus:border-[#00E5FF] focus:outline-none transition-colors`}
+                  placeholder="New username"
+                  autoFocus
+                  disabled={isUpdating}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSaveUsername();
+                    if (e.key === 'Escape') setIsEditingUsername(false);
+                  }}
+                />
+                {usernameError && (
+                  <p className="text-red-400 text-sm mt-2">{usernameError}</p>
+                )}
+              </div>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setIsEditingUsername(false)}
+                  disabled={isUpdating}
+                  className="flex-1 py-3 rounded-xl bg-white/10 text-white font-bold hover:bg-white/20 transition-all disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveUsername}
+                  disabled={isUpdating}
+                  className="flex-1 py-3 rounded-xl bg-[#00E5FF] text-[#2B203C] font-bold hover:bg-[#00E5FF]/80 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {isUpdating ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {/* Logout Modal */}
+        {showLogoutConfirm && (
+          <motion.div 
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="glass-panel p-8 rounded-3xl w-full max-w-md border-red-500/30"
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+            >
+              <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto mb-4">
+                <LogOut className="w-8 h-8 text-red-400" />
+              </div>
+              <h2 className="text-2xl font-bold text-white mb-2 text-center">Logout</h2>
+              <p className="text-white/60 mb-8 text-center text-sm">Are you sure you want to log out of your account?</p>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    playSound('click');
+                    setShowLogoutConfirm(false);
+                  }}
+                  className="flex-1 py-3 rounded-xl bg-white/10 text-white font-bold hover:bg-white/20 transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleLogout}
+                  className="flex-1 py-3 rounded-xl bg-red-500 text-white font-bold hover:bg-red-600 transition-all"
+                >
+                  Logout
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
