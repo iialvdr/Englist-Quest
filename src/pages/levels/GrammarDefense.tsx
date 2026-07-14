@@ -160,18 +160,6 @@ export default function GrammarDefense() {
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[#2B203C]/80 via-[#2B203C]/50 to-[#2B203C]" />
 
-      {/* Back Button */}
-      <div className="absolute top-4 left-4 z-40">
-        <button
-          onClick={() => {
-            playSound('click');
-            goBack();
-          }}
-          className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all backdrop-blur-md border border-white/10"
-        >
-          <ChevronLeft className="w-6 h-6" />
-        </button>
-      </div>
 
       {/* Damage Numbers */}
       <AnimatePresence>

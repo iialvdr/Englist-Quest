@@ -189,32 +189,44 @@ export default function ConversationSimulator() {
   const completedTurns = scenarios.slice(0, currentScenarioIndex).reduce((a, s) => a + s.turns.length, 0) + currentTurnIndex;
 
   return (
-    <div className="relative min-h-screen bg-[#2B203C] overflow-hidden flex flex-col">
+    <div className="relative min-h-[100dvh] bg-[#2B203C] overflow-hidden flex flex-col">
       <div className="absolute inset-0 bg-gradient-to-b from-[#1A1228] via-[#2B203C] to-[#1A1228]" />
 
-      <div className="relative z-10 flex flex-col h-screen max-w-7xl mx-auto w-full">
+      <div className="relative z-10 flex flex-col h-[100dvh] max-w-7xl mx-auto w-full">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/5 backdrop-blur-sm flex-shrink-0">
-          <button onClick={() => { playSound('click'); goBack(); }}
-            className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all">
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-          <div className="text-center">
-            <h1 className="text-xl font-black text-[#00E5FF]">Conversation Simulator</h1>
-            <div className="flex items-center justify-center gap-2 mt-1">
+        <div className="flex flex-col md:flex-row md:items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-white/10 bg-white/5 backdrop-blur-sm flex-shrink-0 gap-3 md:gap-0">
+          <div className="flex items-center justify-between w-full md:w-auto">
+            <div className="flex items-center gap-3">
+              <button onClick={() => { playSound('click'); goBack(); }}
+                className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all flex-shrink-0">
+                <ChevronLeft className="w-5 h-5 md:w-6 md:h-6" />
+              </button>
+              <h1 className="text-lg md:text-xl font-black text-[#00E5FF] md:hidden">Chat Sim</h1>
+            </div>
+            
+            <div className="flex items-center gap-2 bg-[#FFE082]/10 px-3 py-1.5 md:hidden rounded-xl border border-[#FFE082]/20 flex-shrink-0">
+              <Star className="w-4 h-4 text-[#FFE082]" />
+              <span className="text-[#FFE082] font-black text-base">{totalScore}</span>
+            </div>
+          </div>
+          
+          <div className="text-center w-full md:w-auto overflow-x-auto pb-1 md:pb-0 hide-scrollbar">
+            <h1 className="hidden md:block text-xl font-black text-[#00E5FF]">Conversation Simulator</h1>
+            <div className="flex items-center justify-start md:justify-center gap-2 mt-1 min-w-max">
               {scenarios.map((s, i) => (
-                <div key={i} className={`text-xs font-bold px-2 py-0.5 rounded-full transition-all ${
+                <div key={i} className={`text-[10px] md:text-xs font-bold px-2 py-0.5 rounded-full transition-all flex-shrink-0 ${
                   i < currentScenarioIndex ? 'bg-green-500/30 text-green-400' :
                   i === currentScenarioIndex ? 'bg-[#00E5FF]/20 text-[#00E5FF]' :
                   'bg-white/10 text-white/40'
                 }`}>
-                  {i < currentScenarioIndex ? '✓' : i + 1}. {s.title}
+                  {i < currentScenarioIndex ? '✓' : i + 1}. <span>{s.title}</span>
                 </div>
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-2 bg-[#FFE082]/10 px-4 py-2 rounded-xl border border-[#FFE082]/20">
+
+          <div className="hidden md:flex items-center gap-2 bg-[#FFE082]/10 px-4 py-2 rounded-xl border border-[#FFE082]/20 flex-shrink-0">
             <Star className="w-5 h-5 text-[#FFE082]" />
             <span className="text-[#FFE082] font-black text-lg">{totalScore}</span>
           </div>

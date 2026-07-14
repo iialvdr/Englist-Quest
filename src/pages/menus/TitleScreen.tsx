@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Trophy, Users, Settings, HelpCircle, Sparkles, ShoppingCart } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useAuth } from '@/context/AuthContext';
@@ -15,9 +15,16 @@ export default function TitleScreen() {
 
   // Parallax hooks
   const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ container: containerRef });
+  const bgRef = useRef<HTMLDivElement>(null);
   
-  const bgY = useTransform(scrollYProgress, [0, 1], [0, -80]);
+  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    if (bgRef.current) {
+      const scrollY = e.currentTarget.scrollTop;
+      const maxScroll = e.currentTarget.scrollHeight - e.currentTarget.clientHeight;
+      const progress = maxScroll > 0 ? scrollY / maxScroll : 0;
+      bgRef.current.style.transform = `translateY(${progress * -80}px)`;
+    }
+  }, []);
 
   const [letters, setLetters] = useState<Array<{ char: string; x: number; y: number; duration: number; delay: number }>>([]);
 
@@ -71,17 +78,19 @@ export default function TitleScreen() {
   ];
 
   return (
-    <div ref={containerRef} className="relative h-screen overflow-y-auto overflow-x-hidden bg-[#2B203C]">
+    <div ref={containerRef} onScroll={handleScroll} className="relative h-screen overflow-y-auto overflow-x-hidden bg-[#2B203C]">
       {/* Background Image */}
-      <motion.div
+      <div
+        ref={bgRef}
         className="fixed -top-[100px] -bottom-[100px] left-0 right-0 bg-cover bg-center bg-no-repeat"
         style={{ 
           backgroundImage: 'url(/images/backgrounds/title-bg.jpg)',
-          y: bgY
+          transform: 'translateY(0px)',
+          transition: 'transform 0.1s ease-out'
         }}
       >
         <div className="absolute inset-0 bg-gradient-to-b from-[#2B203C]/60 via-transparent to-[#2B203C]/90" />
-      </motion.div>
+      </div>
 
       {/* Particle Overlay */}
       <ParticleBackground />
@@ -187,16 +196,20 @@ export default function TitleScreen() {
                           ? 'bg-gradient-to-r from-[#00E5FF] to-[#00B8D4] border-2 border-[#00E5FF]/50 hover:shadow-[0_0_30px_rgba(0,229,255,0.5)] md:col-span-2'
                           : 'bg-gradient-to-r from-[#9B4DCA]/80 to-[#7B3FA0]/80 border-2 border-[#9B4DCA]/40 hover:shadow-[0_0_20px_rgba(155,77,202,0.4)]'
                         }`}
-                      whileHover={{ scale: 1.05, y: -2, transition: { delay: 0, duration: 0.2 } }}
-                      whileTap={{ scale: 0.95, transition: { delay: 0, duration: 0.1 } }}
+                      whileHover={{ scale: 1.05, y: -2 }}
+                      whileTap={{ scale: 0.95 }}
                       initial={{ opacity: 0, y: 30 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        type: 'spring',
-                        stiffness: 260,
-                        damping: 20,
-                        delay: 0.7 + index * 0.1
+                      animate={{ 
+                        opacity: 1, 
+                        y: 0,
+                        transition: {
+                          type: 'spring',
+                          stiffness: 260,
+                          damping: 20,
+                          delay: 0.7 + index * 0.1
+                        }
                       }}
+                      transition={{ type: 'spring', stiffness: 400, damping: 25 }}
                     >
                       <item.icon className="w-5 h-5" />
                       {item.label}

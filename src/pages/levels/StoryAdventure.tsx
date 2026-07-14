@@ -174,7 +174,7 @@ export default function StoryAdventure() {
   };
 
   const speakerColor = characterColors[currentDialogue?.speaker || 'Narrator'] || '#FFFFFF';
-  const showCharacter = currentDialogue && currentDialogue.speaker in characterImages && currentDialogue.speaker !== 'Narrator';
+  const showCharacter = currentDialogue && currentDialogue.speaker in characterImages && currentDialogue.speaker !== 'Narrator' && !(showChoices && currentDialogue.choices);
 
   if (storyComplete) {
     const ending = endings[endingType];
@@ -252,14 +252,26 @@ export default function StoryAdventure() {
 
   return (
     <div
-      className="relative min-h-screen overflow-hidden cursor-pointer select-none"
+      className="relative h-[100dvh] overflow-hidden cursor-pointer select-none flex flex-col"
       onClick={handleAdvance}
     >
       {/* Background */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#1a1025] via-[#2B203C] to-[#1a1025]">
-        <div className="absolute inset-0 opacity-20" style={{
-          backgroundImage: 'radial-gradient(circle at 20% 50%, #9B4DCA 0%, transparent 50%), radial-gradient(circle at 80% 50%, #00E5FF 0%, transparent 50%)',
-        }} />
+      <div className="absolute inset-0 bg-[#1a1025]">
+        <AnimatePresence mode="wait">
+          {currentScene?.background && (
+            <motion.div
+              key={currentScene.background}
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url(${currentScene.background})` }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.8 }}
+            >
+              <div className="absolute inset-0 bg-gradient-to-t from-[#2B203C] via-[#2B203C]/40 to-[#1a1025]/50" />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Back Button */}
@@ -276,126 +288,124 @@ export default function StoryAdventure() {
         </button>
       </div>
 
-      {/* Character Portrait */}
-      <AnimatePresence>
-        {showCharacter && (
-          <motion.div
-            className="absolute bottom-32 left-4 md:left-16 z-20"
-            initial={{ opacity: 0, x: -100 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -100 }}
-            transition={{ duration: 0.4 }}
-          >
-            <div className="relative flex flex-col items-center">
-              <img
-                src={characterImages[currentDialogue.speaker]}
-                alt={currentDialogue.speaker}
-                className="w-40 md:w-56 h-auto drop-shadow-2xl relative z-10"
-                style={{ filter: `drop-shadow(0 0 20px ${speakerColor}40)` }}
-              />
-              <img 
-                src="/images/characters/cloud.png" 
-                alt="Cloud Base" 
-                className="absolute -bottom-6 md:-bottom-8 w-48 md:w-72 opacity-90 drop-shadow-lg z-20 pointer-events-none"
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* Score */}
-      <div className="absolute top-4 right-4 z-40 flex items-center gap-2 glass-panel rounded-xl px-4 py-2">
+      <div className="absolute top-4 right-4 z-40 flex items-center gap-2 glass-panel rounded-xl px-4 py-2 pointer-events-none">
         <Star className="w-4 h-4 text-[#FFE082]" />
         <span className="text-[#FFE082] font-bold">{totalScore}</span>
       </div>
 
-      {/* Back Button */}
-      <button
-        className="absolute top-4 left-4 z-40 p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
-        onClick={(e) => {
-          e.stopPropagation();
-          playSound('click');
-          goBack();
-        }}
-      >
-        <ChevronLeft className="w-6 h-6" />
-      </button>
-
-      {/* Dialogue Box */}
-      <div className="absolute bottom-0 left-0 right-0 z-30 p-4 md:p-8">
-        <motion.div
-          className="dialogue-box max-w-4xl mx-auto"
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.4 }}
-        >
-          {/* Progress */}
-          <div className="flex items-center gap-2 mb-3">
-            <div className="flex-1 h-1 bg-white/20 rounded-full overflow-hidden">
+      {/* Content Container */}
+      <div className="relative z-20 flex flex-col flex-1 w-full max-w-5xl mx-auto justify-end pb-4 md:pb-8 pointer-events-none">
+        
+        {/* Character Portrait */}
+        <div className="flex-1 flex items-end justify-start px-4 md:px-16">
+          <AnimatePresence>
+            {showCharacter && (
               <motion.div
-                className="h-full bg-[#9B4DCA] rounded-full"
-                animate={{ width: `${((dialogueIndex + 1) / (currentScene?.dialogues.length || 1)) * 100}%` }}
-              />
+                key={currentDialogue.speaker}
+                className="relative z-20 -mb-6 md:-mb-10"
+                initial={{ opacity: 0, x: -100 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -100 }}
+                transition={{ duration: 0.4 }}
+              >
+                <div className="relative flex flex-col items-center">
+                  <img
+                    src={characterImages[currentDialogue.speaker]}
+                    alt={currentDialogue.speaker}
+                    className="w-40 md:w-56 h-auto drop-shadow-2xl relative z-10"
+                    style={{ filter: `drop-shadow(0 0 20px ${speakerColor}40)` }}
+                  />
+                  <img 
+                    src="/images/characters/cloud.png" 
+                    alt="Cloud Base" 
+                    className="absolute -bottom-6 md:-bottom-8 w-48 md:w-72 opacity-90 drop-shadow-lg z-20 pointer-events-none"
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Dialogue Box */}
+        <div className="relative z-30 w-full shrink-0 px-4 md:px-8 pointer-events-auto">
+          <motion.div
+            className="dialogue-box max-w-4xl mx-auto"
+            initial={{ y: 100, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.4 }}
+          >
+            {/* Progress */}
+            <div className="flex items-center gap-2 mb-3">
+              <div className="flex-1 h-1 bg-white/20 rounded-full overflow-hidden">
+                <motion.div
+                  className="h-full bg-[#9B4DCA] rounded-full"
+                  animate={{ width: `${((dialogueIndex + 1) / (currentScene?.dialogues.length || 1)) * 100}%` }}
+                />
+              </div>
+              <span className="text-white/40 text-xs">Scene {currentScene?.id}</span>
             </div>
-            <span className="text-white/40 text-xs">Scene {currentScene?.id}</span>
-          </div>
 
-          {/* Speaker Name */}
-          {currentDialogue && (
-            <motion.div
-              className="inline-block px-4 py-1 rounded-full mb-3 font-bold text-white"
-              style={{ backgroundColor: speakerColor + '40', border: `2px solid ${speakerColor}` }}
-            >
-              {currentDialogue.speaker}
-            </motion.div>
-          )}
+            {/* Speaker Name */}
+            {currentDialogue && (
+              <motion.div
+                key={currentDialogue.speaker}
+                className="inline-block px-4 py-1 rounded-full mb-3 font-bold text-white"
+                style={{ backgroundColor: speakerColor + '40', border: `2px solid ${speakerColor}` }}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+              >
+                {currentDialogue.speaker}
+              </motion.div>
+            )}
 
-          {/* Dialogue Text */}
-          <p className="text-white text-lg md:text-xl leading-relaxed min-h-[3rem]">
-            {displayedText}
-            {isTyping && <span className="inline-block w-0.5 h-5 bg-white ml-1 animate-typing-cursor" />}
-          </p>
+            {/* Dialogue Text */}
+            <p className="text-white text-lg md:text-xl leading-relaxed min-h-[3rem]">
+              {displayedText}
+              {isTyping && <span className="inline-block w-0.5 h-5 bg-white ml-1 animate-typing-cursor" />}
+            </p>
 
-          {/* Continue Indicator */}
-          {showContinue && !isTyping && (
-            <motion.div
-              className="flex justify-end mt-2"
-              animate={{ opacity: [0.5, 1, 0.5] }}
-              transition={{ duration: 1.5, repeat: Infinity }}
-            >
-              <span className="text-[#00E5FF] text-sm">Click to continue</span>
-            </motion.div>
-          )}
-        </motion.div>
+            {/* Continue Indicator */}
+            {showContinue && !isTyping && (
+              <motion.div
+                className="flex justify-end mt-2"
+                animate={{ opacity: [0.5, 1, 0.5] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+              >
+                <span className="text-[#00E5FF] text-sm">Click to continue</span>
+              </motion.div>
+            )}
+          </motion.div>
 
-        {/* Choices */}
-        <AnimatePresence>
-          {showChoices && currentDialogue?.choices && (
-            <motion.div
-              className="flex flex-col gap-3 max-w-4xl mx-auto mt-4"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              {currentDialogue.choices.map((choice, index) => (
-                <motion.button
-                  key={index}
-                  className="w-full text-left px-6 py-4 rounded-2xl bg-gradient-to-r from-[#9B4DCA]/60 to-[#7B3FA0]/60 border-2 border-[#9B4DCA]/50 text-white font-semibold hover:shadow-[0_0_20px_rgba(155,77,202,0.4)] transition-all"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleChoice(index);
-                  }}
-                  whileHover={{ scale: 1.02, x: 10 }}
-                  whileTap={{ scale: 0.98 }}
-                  initial={{ opacity: 0, x: -30 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.15 }}
-                >
-                  {choice.text}
-                </motion.button>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+          {/* Choices */}
+          <AnimatePresence>
+            {showChoices && currentDialogue?.choices && (
+              <motion.div
+                className="flex flex-col gap-3 max-w-4xl mx-auto mt-4"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                {currentDialogue.choices.map((choice, index) => (
+                  <motion.button
+                    key={index}
+                    className="w-full text-left px-6 py-4 rounded-2xl bg-gradient-to-r from-[#9B4DCA]/60 to-[#7B3FA0]/60 border-2 border-[#9B4DCA]/50 text-white font-semibold hover:shadow-[0_0_20px_rgba(155,77,202,0.4)] transition-all"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleChoice(index);
+                    }}
+                    whileHover={{ scale: 1.02, x: 10 }}
+                    whileTap={{ scale: 0.98 }}
+                    initial={{ opacity: 0, x: -30 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.15 }}
+                  >
+                    {choice.text}
+                  </motion.button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );

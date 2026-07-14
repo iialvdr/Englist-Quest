@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Swords, Zap, RotateCcw, Crown, Skull, ChevronLeft, Timer } from 'lucide-react';
+import { Swords, Zap, RotateCcw, Crown, Skull, ChevronLeft, Trophy } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';
@@ -539,33 +539,42 @@ export default function FinalBoss() {
             <Crown className="w-6 h-6 text-[#FF00FF]" />
             <h1 className="text-xl font-bold text-[#FF00FF]">FINAL BOSS</h1>
           </div>
-          <div className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-[#FFE082]" />
-            <span className="text-[#FFE082] font-bold">x{combo}</span>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1">
+              <Trophy className="w-4 h-4 text-[#FFE082]" />
+              <span className="text-white font-bold">{totalScore}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Zap className="w-4 h-4 text-[#FFE082]" />
+              <span className="text-[#FFE082] font-bold">x{combo}</span>
+            </div>
           </div>
         </div>
 
         {/* Boss Info */}
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 text-center z-10 w-full max-w-md px-4">
-            <h2 className="text-2xl md:text-3xl font-black text-white drop-shadow-md mb-2">
-              {bossPhaseInfo[phase].name}
-            </h2>
-            
-            {/* Timer Bar */}
+        <div className="text-center z-10 w-full max-w-md mx-auto mb-4">
+          {/* Timer Bar */}
             {gameStatus === 'playing' && phase !== 'defeated' && !showPhaseTransition && (
-              <div className="w-full bg-black/50 h-3 rounded-full overflow-hidden border border-white/20 mb-2 relative">
+              <motion.div 
+                className="w-full bg-black/70 h-2 rounded-full overflow-hidden border border-white/20 mb-2 relative"
+                animate={timeLeft <= 5 ? { 
+                  scale: [1, 1.02, 1],
+                  boxShadow: ['0 0 5px rgba(255,0,0,0)', '0 0 15px rgba(255,0,0,0.8)', '0 0 5px rgba(255,0,0,0)']
+                } : {}}
+                transition={timeLeft <= 5 ? { duration: 0.5, repeat: Infinity } : {}}
+              >
                 <motion.div 
-                  className={`h-full ${timeLeft <= 5 ? 'bg-red-500' : 'bg-[#00E5FF]'}`}
+                  className={`h-full ${timeLeft <= 5 ? 'bg-[#FF0000]' : 'bg-gradient-to-r from-[#00E5FF] to-[#00B8D4]'}`}
                   initial={{ width: '100%' }}
                   animate={{ width: `${(timeLeft / timePerQuestion) * 100}%` }}
                   transition={{ duration: 1, ease: 'linear' }}
                 />
-                <div className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white drop-shadow-md">
-                  <Timer className="w-3 h-3 mr-1" />
-                  {timeLeft}s
-                </div>
-              </div>
+              </motion.div>
             )}
+
+            <h2 className="text-2xl md:text-3xl font-black text-white drop-shadow-md mb-1">
+              {bossPhaseInfo[phase].name}
+            </h2>
             
             <p className="text-[#FFE082] font-semibold text-sm md:text-base drop-shadow-md">
               {bossPhaseInfo[phase].description}
@@ -573,25 +582,18 @@ export default function FinalBoss() {
           </div>
 
         {/* Combatants */}
-        <div className="flex justify-between items-end mb-6 px-4">
+        <div className="flex justify-between items-end px-4 relative z-10 -mb-4 pointer-events-none mt-auto md:absolute md:bottom-0 md:left-0 md:right-0 md:px-12 md:-mb-4 md:mt-0">
           {/* Player */}
           <motion.div
             className="flex flex-col items-center"
-            animate={playerShaking ? { x: [-10, 10, -5, 5, 0] } : {}}
-            transition={{ duration: 0.5 }}
+            animate={playerShaking ? { x: [-10, 10, -5, 5, 0], scale: [1, 0.95, 1] } : { scale: [1, 1.02, 1] }}
+            transition={playerShaking ? { duration: 0.5 } : { duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
           >
-            <div className="relative">
-              <img
-                src="/images/characters/lexi-normal.png"
-                alt="Player"
-                className="w-20 h-20 object-cover rounded-full border-4 border-[#9B4DCA]"
-              />
-              <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-[#9B4DCA] rounded-full flex items-center justify-center">
-                <Swords className="w-3 h-3 text-white" />
-              </div>
+            <div className="flex items-center gap-1 mb-1">
+              <Swords className="w-4 h-4 text-[#9B4DCA]" />
+              <p className="text-white font-bold text-sm">You</p>
             </div>
-            <p className="text-white font-bold text-sm mt-1">You</p>
-            <div className="w-28 mt-1">
+            <div className="w-28 mb-2">
               <div className="health-bar-container">
                 <motion.div
                   className="h-full rounded-full transition-all duration-500"
@@ -601,27 +603,26 @@ export default function FinalBoss() {
               </div>
               <p className="text-white/60 text-xs text-center">{playerHp}/100</p>
             </div>
+            <div className="relative">
+              <img
+                src="/images/characters/lexi-normal.png"
+                alt="Player"
+                className="h-36 md:h-[400px] lg:h-[500px] object-contain drop-shadow-[0_0_15px_rgba(155,77,202,0.6)] translate-y-2 md:translate-y-10"
+              />
+            </div>
           </motion.div>
 
           {/* Boss */}
           <motion.div
             className="flex flex-col items-center"
             animate={enemyShaking ? { x: [-10, 10, -5, 5, 0], scale: [1, 0.9, 1] } : { scale: [1, 1.03, 1] }}
-            transition={enemyShaking ? { duration: 0.5 } : { duration: 4, repeat: Infinity }}
+            transition={enemyShaking ? { duration: 0.5 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' }}
           >
-            <div className="relative">
-              <img
-                src="/images/characters/shadow-error.png"
-                alt="Shadow Error"
-                className="w-28 h-28 object-cover rounded-full border-4 border-[#FF00FF]"
-                style={{ boxShadow: '0 0 30px rgba(255, 0, 255, 0.5)' }}
-              />
-              <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-[#FF00FF] rounded-full flex items-center justify-center">
-                <Skull className="w-4 h-4 text-white" />
-              </div>
+            <div className="flex items-center gap-1 mb-1">
+              <Skull className="w-4 h-4 text-[#FF00FF]" />
+              <p className="text-[#FF00FF] font-bold text-sm">Shadow Error</p>
             </div>
-            <p className="text-[#FF00FF] font-bold text-sm mt-1">Shadow Error</p>
-            <div className="w-36 mt-1">
+            <div className="w-36 mb-2">
               <div className="health-bar-container">
                 <motion.div
                   className="h-full rounded-full transition-all duration-500"
@@ -631,12 +632,14 @@ export default function FinalBoss() {
               </div>
               <p className="text-white/60 text-xs text-center">{bossHp}/{bossMaxHp}</p>
             </div>
+            <div className="relative">
+              <img
+                src="/images/characters/shadow-error.png"
+                alt="Shadow Error"
+                className="h-44 md:h-[450px] lg:h-[600px] object-contain drop-shadow-[0_0_25px_rgba(255,0,255,0.8)] translate-y-2 md:translate-y-16"
+              />
+            </div>
           </motion.div>
-        </div>
-
-        {/* Score */}
-        <div className="text-center mb-4">
-          <p className="text-[#FFE082] font-bold">Score: {totalScore}</p>
         </div>
 
         {/* Phase Transition */}
@@ -685,7 +688,7 @@ export default function FinalBoss() {
 
         {/* Game Content */}
         {gameStatus === 'playing' && !showPhaseTransition && phase !== 'defeated' && (
-          <div className="flex-1 glass-panel rounded-3xl p-6">
+          <div className="w-full max-w-xl mx-auto glass-panel rounded-3xl p-4 md:p-8 relative z-20 pointer-events-auto mb-4 md:my-auto">
             {/* Vocabulary Phase */}
             {phase === 'vocabulary' && (
               <div className="text-center">
