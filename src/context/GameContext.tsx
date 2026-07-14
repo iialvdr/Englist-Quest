@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useReducer, useCallback, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useReducer, useCallback, useEffect, useRef } from 'react';
 import type { PlayerData, GameSettings, GameScreen, LeaderboardEntry, DailyChallenge, Achievement } from '@/types/game';
 import { allAchievements } from '@/data/achievements';
 import { supabase } from '@/lib/supabase';

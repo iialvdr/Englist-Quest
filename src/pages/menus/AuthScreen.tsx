@@ -111,7 +111,7 @@ export default function AuthScreen({ onGuest }: AuthScreenProps) {
           </motion.div>
           <h1 className="text-3xl font-black text-white">
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#9B4DCA] to-[#00E5FF]">
-              ENGLISH QUEST
+              REALM OF ENGLISH
             </span>
           </h1>
           <p className="text-white/50 text-sm mt-1">Save your progress across devices</p>

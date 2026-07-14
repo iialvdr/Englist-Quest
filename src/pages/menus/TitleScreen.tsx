@@ -142,9 +142,9 @@ export default function TitleScreen() {
             </motion.div>
           )}
           <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white mb-2 tracking-tight leading-tight">
-            <span className="text-glow-purple">ENGLISH</span>{' '}
+            <span className="text-glow-purple">REALM OF</span>{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] to-[#9B4DCA] text-glow-cyan">
-              QUEST
+              ENGLISH
             </span>
           </h1>
           <motion.p

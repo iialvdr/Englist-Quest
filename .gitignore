@@ -38,3 +38,7 @@ coverage/
 # Deployment / Hosting
 .vercel/
 .netlify/
+
+# AI Agent configs
+.agents/
+skills-lock.json

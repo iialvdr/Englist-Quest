@@ -29,12 +29,7 @@ export default function Leaderboard() {
     return true;
   });
 
-  const getRankIcon = (rank: number) => {
-    if (rank === 0) return <Trophy className="w-5 h-5 text-[#FFE082]" />;
-    if (rank === 1) return <Medal className="w-5 h-5 text-gray-300" />;
-    if (rank === 2) return <Award className="w-5 h-5 text-amber-600" />;
-    return <span className="text-white/50 text-sm w-5 text-center">{rank + 1}</span>;
-  };
+
 
   const displayName = username || state.player.username;
 
