@@ -109,50 +109,50 @@ export default function Leaderboard() {
 
         {/* Podium */}
         {filteredLeaderboard.length > 0 && !cloudLoading && (
-          <div className="flex justify-center items-end gap-2 sm:gap-4 mb-12 mt-12 h-72">
+          <div className="flex justify-center items-end gap-1 sm:gap-4 mb-8 sm:mb-12 mt-12 sm:mt-16 h-56 sm:h-72 px-2 max-w-3xl mx-auto w-full">
             {[
-              { rank: 1, data: filteredLeaderboard[1], height: 'h-40', color: 'from-gray-300 to-gray-500', shadow: 'shadow-gray-400/50', icon: <Medal className="w-10 h-10 text-gray-300" /> },
-              { rank: 0, data: filteredLeaderboard[0], height: 'h-56', color: 'from-[#FFE082] to-amber-600', shadow: 'shadow-amber-500/50', icon: <Trophy className="w-14 h-14 text-[#FFE082]" /> },
-              { rank: 2, data: filteredLeaderboard[2], height: 'h-32', color: 'from-amber-600 to-amber-800', shadow: 'shadow-amber-700/50', icon: <Award className="w-8 h-8 text-amber-500" /> },
+              { rank: 1, data: filteredLeaderboard[1], height: 'h-32 sm:h-40', color: 'from-gray-300 to-gray-500', shadow: 'shadow-gray-400/50', icon: <Medal className="w-8 h-8 sm:w-10 sm:h-10 text-gray-300" /> },
+              { rank: 0, data: filteredLeaderboard[0], height: 'h-44 sm:h-56', color: 'from-[#FFE082] to-amber-600', shadow: 'shadow-amber-500/50', icon: <Trophy className="w-10 h-10 sm:w-14 sm:h-14 text-[#FFE082]" /> },
+              { rank: 2, data: filteredLeaderboard[2], height: 'h-24 sm:h-32', color: 'from-amber-600 to-amber-800', shadow: 'shadow-amber-700/50', icon: <Award className="w-6 h-6 sm:w-8 sm:h-8 text-amber-500" /> },
             ].map((step, idx) => {
-              if (!step.data) return <div key={idx} className="w-24 sm:w-32" />; // Empty placeholder
+              if (!step.data) return <div key={idx} className="flex-1 max-w-[140px]" />; // Empty placeholder
               
               const isMe = step.data.name === displayName;
               
               return (
                 <motion.div 
                   key={idx}
-                  className="flex flex-col items-center relative w-28 sm:w-40"
+                  className="flex flex-col items-center relative flex-1 max-w-[140px] sm:max-w-[160px]"
                   initial={{ y: 150, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ type: 'spring', delay: step.rank * 0.2, damping: 15 }}
                 >
                   {/* Player Info floating above podium */}
-                  <div className="flex flex-col items-center mb-4 z-10 w-full">
+                  <div className="flex flex-col items-center mb-2 sm:mb-4 z-10 w-full px-1">
                      <motion.div 
-                        className="mb-2 drop-shadow-2xl"
-                        animate={{ y: [-5, 5, -5] }}
+                        className="mb-1 sm:mb-2 drop-shadow-2xl"
+                        animate={{ y: [-3, 3, -3] }}
                         transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: step.rank * 0.5 }}
                      >
                        {step.icon}
                      </motion.div>
-                     <p className={`font-black text-center truncate w-full px-1 text-sm sm:text-base ${isMe ? 'text-[#9B4DCA] drop-shadow-[0_0_8px_rgba(155,77,202,0.8)]' : 'text-white'}`}>
+                     <p className={`font-black text-center truncate w-full text-xs sm:text-base ${isMe ? 'text-[#9B4DCA] drop-shadow-[0_0_8px_rgba(155,77,202,0.8)]' : 'text-white'}`}>
                        {step.data.name}
                      </p>
-                     <div className="bg-black/60 rounded-full px-3 py-1 mt-1 border border-white/20 shadow-xl backdrop-blur-md">
-                       <p className="text-[#FFE082] font-black text-xs sm:text-sm">{step.data.score.toLocaleString()}</p>
+                     <div className="bg-black/60 rounded-full px-2 py-0.5 sm:px-3 sm:py-1 mt-1 border border-white/20 shadow-xl backdrop-blur-md max-w-full">
+                       <p className="text-[#FFE082] font-black text-[10px] sm:text-sm truncate">{step.data.score.toLocaleString()}</p>
                      </div>
                   </div>
 
                   {/* Podium Block */}
                   <div 
-                     className={`w-full ${step.height} rounded-t-2xl bg-gradient-to-b ${step.color} ${step.shadow} relative flex justify-center border-t-4 border-white/50 overflow-hidden shadow-[0_0_30px_rgba(0,0,0,0.5)]`}
+                     className={`w-full ${step.height} rounded-t-lg sm:rounded-t-2xl bg-gradient-to-b ${step.color} ${step.shadow} relative flex justify-center border-t-2 sm:border-t-4 border-white/50 overflow-hidden shadow-[0_0_30px_rgba(0,0,0,0.5)]`}
                   >
                      {/* Glass reflection */}
                      <div className="absolute top-0 left-0 right-0 bottom-0 bg-gradient-to-tr from-transparent via-white/30 to-transparent w-[200%] h-full transform -translate-x-1/2 -skew-x-12" />
                      
                      {/* Rank Number inside block */}
-                     <span className="text-black/30 font-black text-7xl mt-4 mix-blend-overlay">
+                     <span className="text-black/30 font-black text-5xl sm:text-7xl mt-2 sm:mt-4 mix-blend-overlay">
                        {step.rank + 1}
                      </span>
                   </div>

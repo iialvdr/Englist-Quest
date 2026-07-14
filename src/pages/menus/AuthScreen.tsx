@@ -274,9 +274,17 @@ export default function AuthScreen({ onGuest }: AuthScreenProps) {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-white/20 text-xs mt-6">
-          English Quest v1.0.0 · Final Project Game Development
-        </p>
+        <div className="text-center mt-6 flex flex-col gap-3">
+          <p className="text-white/40 text-xs">
+            By continuing, you agree to our{' '}
+            <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="text-[#00E5FF] hover:text-white transition-colors underline decoration-white/20 underline-offset-4">Terms of Service</a>
+            {' '}and{' '}
+            <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="text-[#00E5FF] hover:text-white transition-colors underline decoration-white/20 underline-offset-4">Privacy Policy</a>
+          </p>
+          <p className="text-white/20 text-[10px]">
+            Realm of English v1.0.0 · Final Project Game Development
+          </p>
+        </div>
       </motion.div>
     </div>
   );

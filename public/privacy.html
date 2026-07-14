@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy - Realm of English</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: #2B203C;
+            color: rgba(255, 255, 255, 0.7);
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Animated Background Gradients */
+        .bg-glow {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            z-index: -2;
+            animation: float 10s infinite ease-in-out alternate;
+        }
+        .glow-1 { top: -20%; left: -10%; width: 60vw; height: 60vw; background: rgba(155, 77, 202, 0.25); }
+        .glow-2 { bottom: -20%; right: -10%; width: 60vw; height: 60vw; background: rgba(0, 229, 255, 0.15); animation-delay: -5s; }
+
+        @keyframes float {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(50px) scale(1.1); }
+        }
+
+        /* Particles */
+        #particles {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: rise linear infinite;
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            20% { opacity: 0.6; transform: translateY(80vh) scale(1); box-shadow: 0 0 10px white; }
+            80% { opacity: 0.2; }
+            100% { transform: translateY(-10vh) scale(0); opacity: 0; }
+        }
+
+        /* Container */
+        .container {
+            max-width: 800px;
+            margin: 60px auto;
+            padding: 50px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 0 20px rgba(255,255,255,0.02);
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            font-weight: 900;
+            font-size: 3rem;
+            margin-top: 0;
+            background: linear-gradient(to right, #00E5FF, #9B4DCA);
+            -webkit-background-clip: text;
+            color: transparent;
+            text-align: center;
+            letter-spacing: -1px;
+            filter: drop-shadow(0 0 15px rgba(0, 229, 255, 0.3));
+        }
+
+        h2 {
+            color: #00E5FF;
+            margin-top: 40px;
+            font-weight: 700;
+            font-size: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 12px;
+            display: inline-block;
+        }
+
+        p, li { 
+            line-height: 1.8; 
+            margin-bottom: 16px; 
+            font-size: 1.05rem;
+        }
+        
+        .date {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 0.9rem;
+            margin-bottom: 50px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        a { color: #9B4DCA; text-decoration: none; font-weight: bold; transition: all 0.3s ease; }
+        a:hover { color: #00E5FF; text-shadow: 0 0 10px rgba(0, 229, 255, 0.5); }
+
+        @media (max-width: 768px) {
+            .container { margin: 20px; padding: 30px; }
+            h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-glow glow-1"></div>
+    <div class="bg-glow glow-2"></div>
+    <div id="particles"></div>
+
+    <div class="container">
+        <h1>Privacy Policy</h1>
+        <div class="date">Last updated: July 2026</div>
+        
+        <p><strong>Realm of English</strong> ("we", "our", or "us") is an educational RPG web game. This privacy policy explains how we handle your data when you visit or play our game.</p>
+        
+        <h2>1. Information We Collect</h2>
+        <p>When you choose to log in to our game (e.g., via Google), we only collect the minimum required information provided by the authentication service:</p>
+        <ul>
+            <li>Your email address</li>
+            <li>Your name or username</li>
+            <li>Your profile picture (if provided)</li>
+        </ul>
+
+        <h2>2. How We Use Your Information</h2>
+        <p>Your data is used strictly for core game functionalities:</p>
+        <ul>
+            <li>To securely save your game progress (level, score, XP, inventory) across devices.</li>
+            <li>To display your username and score on the global Leaderboard.</li>
+            <li>To manage your personalized achievements.</li>
+        </ul>
+        <p>We <strong>do not</strong> sell, rent, or share your personal data with any third-party advertisers or external services.</p>
+
+        <h2>3. Data Storage & Security</h2>
+        <p>Your game data and authentication are securely managed by Supabase. We implement standard security measures to protect your progress from unauthorized access.</p>
+
+        <h2>4. Contact Us</h2>
+        <p>If you have any questions or concerns regarding this policy, or if you wish to have your game data deleted, please contact the developer.</p>
+    </div>
+
+    <script>
+        // Generate floating particles
+        const container = document.getElementById('particles');
+        for (let i = 0; i < 40; i++) {
+            let p = document.createElement('div');
+            p.className = 'particle';
+            let size = Math.random() * 4 + 1;
+            p.style.width = size + 'px';
+            p.style.height = size + 'px';
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.animationDuration = (Math.random() * 10 + 5) + 's';
+            p.style.animationDelay = (Math.random() * -10) + 's'; // Negative delay so they are already on screen
+            container.appendChild(p);
+        }
+    </script>
+</body>
+</html>

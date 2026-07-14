@@ -18,25 +18,25 @@ export default function Credits() {
       icon: Code,
       color: '#00E5FF',
       title: 'Programming',
-      names: ['React 19 + Vite + TypeScript', 'Tailwind CSS + Framer Motion', 'Canvas API for Particles'],
+      names: ['Core Game Engine', 'User Interface & Animations', 'Data Persistence'],
     },
     {
       icon: Palette,
       color: '#FF69B4',
       title: 'Art & Visual Design',
-      names: ['AI-Generated Character Portraits', 'AI-Generated Background Artwork', 'Anime Visual Novel Style'],
+      names: ['Character Artworks', 'Environment & World Design', 'Anime Visual Style'],
     },
     {
       icon: Music,
       color: '#FFE082',
-      title: 'Audio Design (Planned)',
-      names: ['Background Music', 'Sound Effects', 'Voice Acting Concepts'],
+      title: 'Audio & Music Production',
+      names: ['Original Soundtrack (Suno AI)', 'Sound Effects Design', 'Atmospheric Audio'],
     },
     {
       icon: Heart,
       color: '#FF00FF',
       title: 'Special Thanks',
-      names: ['Persona 5 - UI Inspiration', 'Honkai Star Rail - Visual Style', 'Duolingo - Educational Approach', 'Danganronpa - Storytelling'],
+      names: ['RPG Game UI Inspiration', 'Visual Novel Aesthetics', 'Modern Educational Approaches'],
     },
   ];
 
@@ -71,8 +71,8 @@ export default function Credits() {
           animate={{ opacity: 1, y: 0 }}
         >
           <h2 className="text-4xl font-black text-white mb-2">
-            <span className="text-[#9B4DCA]">ENGLISH</span>{' '}
-            <span className="text-[#00E5FF]">QUEST</span>
+            <span className="text-[#9B4DCA]">REALM OF</span>{' '}
+            <span className="text-[#00E5FF]">ENGLISH</span>
           </h2>
           <p className="text-white/60 mb-4">Escape The Language World</p>
           <div className="w-16 h-1 bg-gradient-to-r from-[#9B4DCA] to-[#00E5FF] mx-auto rounded-full" />
@@ -81,6 +81,9 @@ export default function Credits() {
           </p>
           <p className="text-white/40 text-sm">
             Built for Final Project Portfolio
+          </p>
+          <p className="text-[#00E5FF]/90 font-bold mt-2">
+            Class 4KA12
           </p>
         </motion.div>
 
@@ -112,16 +115,7 @@ export default function Credits() {
           ))}
         </div>
 
-        {/* Made With */}
-        <motion.div
-          className="text-center mt-8 mb-8"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1 }}
-        >
-          <p className="text-white/40 text-sm">Made with</p>
-          <p className="text-[#FF00FF] font-bold">React + Vite + Tailwind CSS + Framer Motion</p>
-        </motion.div>
+
 
         {/* Thank You */}
         <motion.div
