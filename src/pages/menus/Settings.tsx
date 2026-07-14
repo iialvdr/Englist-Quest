@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Volume2, Type, RotateCcw, AlertTriangle, LogOut, LogIn, User, Edit2, Check, X } from 'lucide-react';
+import { ChevronLeft, Volume2, Type, RotateCcw, AlertTriangle, LogOut, LogIn, User, Edit2 } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import { useAuth } from '@/context/AuthContext';
 
 export default function Settings() {
-  const { state, updateSettings, goBack, resetProgress, toggleSound, toggleMusic } = useGame();
+  const { state, updateSettings, goBack, resetProgress, dispatch } = useGame();
   const { playSound } = useSoundManager();
   const { user, username, signOut, updateUsername } = useAuth();
   const { settings } = state;

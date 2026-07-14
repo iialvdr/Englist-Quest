@@ -4,7 +4,7 @@ import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 
 export default function Shop() {
-  const { state, useItem, buyItem, goBack } = useGame();
+  const { state, buyItem, goBack } = useGame();
   const { playSound } = useSoundManager();
 
   const items = [

@@ -8,7 +8,7 @@ import { vocabularyWords } from '@/data/vocabulary';
 import { shuffleArray } from '@/utils/shuffle';
 
 export default function DailyChallengeScreen() {
-  const { navigateTo, addScore, state, completeDaily, dispatch, goBack } = useGame();
+  const { addScore, state, completeDaily, dispatch, goBack } = useGame();
   const { playSound } = useSoundManager();
   
   const [isPlaying, setIsPlaying] = useState(false);

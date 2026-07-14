@@ -21,7 +21,7 @@ interface GameTile {
 }
 
 export default function VocabularyGate() {
-  const { navigateTo, completeLevel, unlockAchievement, addScore, state, useItem, goBack } = useGame();
+  const { completeLevel, unlockAchievement, addScore, state, useItem, goBack } = useGame();
   const { playSound } = useSoundManager();
   const [initialWords] = useState(() => getRandomWords(5, state.settings.difficulty));
   const [words, setWords] = useState<VocabularyWord[]>(initialWords);

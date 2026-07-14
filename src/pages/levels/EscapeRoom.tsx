@@ -20,7 +20,7 @@ interface ActivePuzzle {
 }
 
 export default function EscapeRoom() {
-  const { navigateTo, completeLevel, unlockAchievement, addScore, state, useItem, goBack } = useGame();
+  const { completeLevel, unlockAchievement, addScore, state, useItem, goBack } = useGame();
   const { playSound } = useSoundManager();
   const [puzzles, setPuzzles] = useState<ActivePuzzle[]>([]);
   const [currentPuzzleIndex, setCurrentPuzzleIndex] = useState(0);

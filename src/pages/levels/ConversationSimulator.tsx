@@ -15,7 +15,7 @@ interface ChatMessage {
 }
 
 export default function ConversationSimulator() {
-  const { state, navigateTo, completeLevel, unlockAchievement, addScore, goBack } = useGame();
+  const { state, completeLevel, unlockAchievement, addScore, goBack } = useGame();
   const { playSound } = useSoundManager();
 
   const [scenarios] = useState(() =>

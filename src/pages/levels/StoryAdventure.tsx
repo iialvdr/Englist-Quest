@@ -25,7 +25,7 @@ const characterImages: Record<string, string> = {
 };
 
 export default function StoryAdventure() {
-  const { state, navigateTo, completeLevel, unlockAchievement, addScore, dispatch, goBack } = useGame();
+  const { state, completeLevel, unlockAchievement, addScore, dispatch, goBack } = useGame();
   const { playSound } = useSoundManager();
   const [sceneIndex, setSceneIndex] = useState(0);
   const [dialogueIndex, setDialogueIndex] = useState(0);

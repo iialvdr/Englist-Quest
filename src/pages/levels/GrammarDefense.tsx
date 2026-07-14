@@ -16,7 +16,7 @@ interface DamageNumber {
 }
 
 export default function GrammarDefense() {
-  const { navigateTo, completeLevel, unlockAchievement, addScore, state, useItem, goBack } = useGame();
+  const { completeLevel, unlockAchievement, addScore, state, useItem, goBack } = useGame();
   const { playSound } = useSoundManager();
   const [questions, setQuestions] = useState(shuffleArray(grammarQuestions).slice(0, 10));
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
