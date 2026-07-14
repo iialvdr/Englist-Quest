@@ -90,25 +90,7 @@ export default function AuthScreen({ onGuest }: AuthScreenProps) {
       >
         {/* Logo */}
         <div className="text-center mb-8">
-          <motion.div
-            className="relative flex flex-col items-center mb-3"
-            animate={{ y: [-4, 4, -4] }}
-            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <div className="relative flex flex-col items-center">
-              <img
-                src="/images/characters/lexi-normal.png"
-                alt="Lexi"
-                className="w-20 h-auto drop-shadow-2xl relative z-10"
-                style={{ filter: 'drop-shadow(0 0 16px rgba(155, 77, 202, 0.7))' }}
-              />
-              <img 
-                src="/images/characters/cloud.png" 
-                alt="Cloud Base" 
-                className="absolute -bottom-3 w-24 max-w-none drop-shadow-lg z-20 pointer-events-none"
-              />
-            </div>
-          </motion.div>
+
           <h1 className="text-3xl font-black text-white">
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#9B4DCA] to-[#00E5FF]">
               REALM OF ENGLISH
