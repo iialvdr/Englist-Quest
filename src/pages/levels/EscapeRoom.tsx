@@ -367,7 +367,7 @@ export default function EscapeRoom() {
                 <button
                   onClick={() => {
                     if ((state.player.inventory?.freezes || 0) > 0) {
-                      playSound('powerup');
+                      playSound('level_up');
                       useItem('freezes');
                       setTimeLeft(prev => prev + 60); // Adds 60 seconds
                     } else {

@@ -1,22 +1,77 @@
-import { useCallback, useRef, useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useGame } from '@/context/GameContext';
-import bgmFile from '@/assets/music/bgm_adventure.mp3';
+import bgmAdventureFile from '@/assets/music/bgm_adventure.mp3';
+import bgmBossFile from '@/assets/music/bgm_boss.mp3';
+import clickFile from '@/assets/audio/click.mp3';
 
-const bgmAudio = typeof Audio !== 'undefined' ? new Audio(bgmFile) : null;
+const bgmTracks = {
+  adventure: bgmAdventureFile,
+  boss: bgmBossFile,
+};
+
+const bgmAudio = typeof Audio !== 'undefined' ? new Audio(bgmTracks.adventure) : null;
 if (bgmAudio) bgmAudio.loop = true;
+
+let currentBgmTrack: 'adventure' | 'boss' = 'adventure';
+
+// Pre-fetch the click audio file as an ArrayBuffer (does not require AudioContext yet)
+let clickAudioBuffer: AudioBuffer | null = null;
+let clickBufferLoading = false;
+let clickArrayBufferPromise: Promise<ArrayBuffer | null> | null = null;
+
+if (typeof window !== 'undefined') {
+  clickArrayBufferPromise = fetch(clickFile)
+    .then(res => res.arrayBuffer())
+    .catch(() => null);
+}
+
+// Global AudioContext
+let globalAudioCtx: AudioContext | null = null;
+
+// Clean up global audio objects during Vite HMR (Hot Module Replacement)
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    if (bgmAudio) {
+      bgmAudio.pause();
+      bgmAudio.src = '';
+    }
+    if (globalAudioCtx) {
+      globalAudioCtx.close();
+    }
+  });
+}
 
 type SoundType = 'click' | 'success' | 'error' | 'level_up' | 'hit';
 
 export function useSoundManager() {
   const { state } = useGame();
-  const audioCtxRef = useRef<AudioContext | null>(null);
 
   useEffect(() => {
     // Initialize audio context only on first interaction
     const initAudio = () => {
-      if (!audioCtxRef.current) {
+      if (!globalAudioCtx) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+        const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+        globalAudioCtx = ctx;
+
+        // Decode the click audio buffer once the context is ready
+        if (!clickAudioBuffer && !clickBufferLoading && clickArrayBufferPromise) {
+          clickBufferLoading = true;
+          clickArrayBufferPromise.then(arrayBuffer => {
+            if (arrayBuffer) {
+              // Copy buffer because decodeAudioData might consume it
+              const bufferCopy = arrayBuffer.slice(0);
+              ctx.decodeAudioData(bufferCopy, (buffer) => {
+                clickAudioBuffer = buffer;
+                clickBufferLoading = false;
+              }, () => {
+                clickBufferLoading = false;
+              });
+            }
+          });
+        }
+      } else if (globalAudioCtx.state === 'suspended') {
+        globalAudioCtx.resume();
       }
       
       if (bgmAudio && state.musicEnabled && bgmAudio.paused) {
@@ -42,9 +97,9 @@ export function useSoundManager() {
   }, [state.musicEnabled, state.settings.musicVolume]);
 
   const playSound = useCallback((type: SoundType) => {
-    if (!state.soundEnabled || !audioCtxRef.current) return;
+    if (!state.soundEnabled || !globalAudioCtx) return;
 
-    const ctx = audioCtxRef.current;
+    const ctx = globalAudioCtx;
     const osc = ctx.createOscillator();
     const gainNode = ctx.createGain();
 
@@ -55,14 +110,26 @@ export function useSoundManager() {
 
     switch (type) {
       case 'click':
-        // Short, high pop
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(600, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.05);
-        gainNode.gain.setValueAtTime(volume * 0.5, ctx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.05);
-        osc.start(ctx.currentTime);
-        osc.stop(ctx.currentTime + 0.05);
+        if (clickAudioBuffer) {
+          const source = ctx.createBufferSource();
+          source.buffer = clickAudioBuffer;
+          source.connect(gainNode);
+          
+          gainNode.gain.setValueAtTime(volume, ctx.currentTime);
+          
+          source.start(ctx.currentTime);
+          // Only play the first 2 seconds
+          source.stop(ctx.currentTime + 2);
+        } else {
+          // Fallback for the very first click while the audio buffer is still decoding
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.05);
+          gainNode.gain.setValueAtTime(volume * 0.5, ctx.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.05);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.05);
+        }
         break;
       case 'success':
         // Two ascending notes
@@ -109,5 +176,17 @@ export function useSoundManager() {
     }
   }, [state.soundEnabled, state.settings.sfxVolume]);
 
-  return { playSound };
+  const setBgmTrack = useCallback((track: 'adventure' | 'boss') => {
+    if (!bgmAudio || currentBgmTrack === track) return;
+    
+    const wasPlaying = !bgmAudio.paused;
+    currentBgmTrack = track;
+    bgmAudio.src = bgmTracks[track];
+    
+    if (wasPlaying && state.musicEnabled) {
+      bgmAudio.play().catch(() => {});
+    }
+  }, [state.musicEnabled]);
+
+  return { playSound, setBgmTrack };
 }

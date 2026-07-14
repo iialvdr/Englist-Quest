@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Swords, Zap, RotateCcw, Crown, Skull, ChevronLeft } from 'lucide-react';
+import { Swords, Zap, RotateCcw, Crown, Skull, ChevronLeft, Timer } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';
@@ -17,7 +17,7 @@ interface DamageNumber {
 
 export default function FinalBoss() {
   const { state, navigateTo, completeLevel, unlockAchievement, addScore, dispatch, goBack } = useGame();
-  const { playSound } = useSoundManager();
+  const { playSound, setBgmTrack } = useSoundManager();
   const [phase, setPhase] = useState<BossPhase>('vocabulary');
   const [playerHp, setPlayerHp] = useState(100);
   const [bossHp, setBossHp] = useState(500);
@@ -29,7 +29,45 @@ export default function FinalBoss() {
   const [enemyShaking, setEnemyShaking] = useState(false);
   const [playerShaking, setPlayerShaking] = useState(false);
   const [showSlash, setShowSlash] = useState(false);
+  const [showFlash, setShowFlash] = useState(false);
   const [showPhaseTransition, setShowPhaseTransition] = useState(false);
+
+  // Timer State
+  const timePerQuestion = useMemo(() => {
+    // Base time per question type (medium difficulty)
+    const phaseBaseTimes = {
+      vocabulary: 15,
+      grammar: 20,
+      conversation: 25,
+      reading: 60,
+      defeated: 0
+    };
+    
+    const baseTime = phaseBaseTimes[phase] || 20;
+
+    switch (state.settings.difficulty) {
+      case 'easy': return Math.round(baseTime * 1.5);
+      case 'hard': return Math.round(baseTime * 0.75);
+      case 'medium':
+      default: return baseTime;
+    }
+  }, [state.settings.difficulty, phase]);
+
+  const [timeLeft, setTimeLeft] = useState(timePerQuestion);
+  const [timerActive, setTimerActive] = useState(false);
+
+  const resetTimer = useCallback(() => {
+    setTimeLeft(timePerQuestion);
+    setTimerActive(true);
+  }, [timePerQuestion]);
+
+  // Manage Boss BGM
+  useEffect(() => {
+    setBgmTrack('boss');
+    return () => {
+      setBgmTrack('adventure');
+    };
+  }, [setBgmTrack]);
 
   // Vocabulary Phase State
   const [scrambleWord, setScrambleWord] = useState('');
@@ -87,13 +125,15 @@ export default function FinalBoss() {
     setScrambleTarget(word.word);
     setScrambleWord(shuffled);
     setScrambleAnswer('');
-  }, []);
+    resetTimer();
+  }, [resetTimer]);
 
   const initGrammarPhase = useCallback(() => {
     const idx = Math.floor(Math.random() * grammarQuestions.length);
     setGrammarQ(grammarQuestions[idx]);
     setGrammarResult(null);
-  }, []);
+    resetTimer();
+  }, [resetTimer]);
 
   const initConversationPhase = useCallback(() => {
     const scenarios = [
@@ -106,7 +146,8 @@ export default function FinalBoss() {
     setConvQuestion(s.q);
     setConvOptions(s.options);
     setConvCorrect(s.correct);
-  }, []);
+    resetTimer();
+  }, [resetTimer]);
 
   const initReadingPhase = useCallback(() => {
     const passages = [
@@ -128,7 +169,8 @@ export default function FinalBoss() {
     setReadingQuestion(p.question);
     setReadingOptions(p.options);
     setReadingCorrect(p.correct);
-  }, []);
+    resetTimer();
+  }, [resetTimer]);
 
   // Initialize phases
   useEffect(() => {
@@ -153,13 +195,16 @@ export default function FinalBoss() {
     }
   };
 
-  const dealDamageToBoss = (damage: number) => {
+  const dealDamageToBoss = useCallback((damage: number) => {
     playSound('hit');
     setShowSlash(true);
+    setShowFlash(true);
     setEnemyShaking(true);
     addDamageNumber(damage, 'enemy');
+    
     setTimeout(() => {
       setShowSlash(false);
+      setShowFlash(false);
       setEnemyShaking(false);
       setBossHp(prev => {
         const newHp = Math.max(0, prev - damage);
@@ -171,6 +216,7 @@ export default function FinalBoss() {
             origin: { y: 0.5 }
           });
           setGameStatus('won');
+          setTimerActive(false);
           // Boss defeat gives massive points
           const score = (totalScore * 4) + 1000;
           setTotalScore(score);
@@ -191,26 +237,63 @@ export default function FinalBoss() {
         return newHp;
       });
     }, 500);
-  };
+  }, [addDamageNumber, addScore, completeLevel, dispatch, navigateTo, playSound, state.player.endingsUnlocked, totalScore, unlockAchievement]);
 
-  const dealDamageToPlayer = (damage: number) => {
+  const dealDamageToPlayer = useCallback((damage: number) => {
     playSound('error');
     setPlayerShaking(true);
+    setShowFlash(true);
     addDamageNumber(damage, 'player');
+    
     setTimeout(() => {
       setPlayerShaking(false);
+      setShowFlash(false);
       setPlayerHp(prev => {
         const newHp = Math.max(0, prev - damage);
         if (newHp <= 0) {
           setGameStatus('lost');
+          setTimerActive(false);
         }
         return newHp;
       });
     }, 500);
-  };
+  }, [addDamageNumber, playSound]);
+
+  const handleTimeout = useCallback(() => {
+    setTimerActive(false);
+    setCombo(0);
+    dealDamageToPlayer(15);
+    
+    setTimeout(() => {
+      if (gameStatus === 'playing') {
+        if (phase === 'vocabulary') initVocabularyPhase();
+        else if (phase === 'grammar') initGrammarPhase();
+        else if (phase === 'conversation') initConversationPhase();
+        else if (phase === 'reading') initReadingPhase();
+      }
+    }, 1000);
+  }, [dealDamageToPlayer, gameStatus, initConversationPhase, initGrammarPhase, initReadingPhase, initVocabularyPhase, phase]);
+
+  useEffect(() => {
+    if (!timerActive || gameStatus !== 'playing' || showPhaseTransition) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          handleTimeout();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [timerActive, gameStatus, showPhaseTransition, handleTimeout]);
 
   // Vocabulary Phase Handler
   const handleVocabSubmit = () => {
+    setTimerActive(false);
     playSound('click');
     if (!scrambleAnswer) return;
     const correct = scrambleAnswer.toUpperCase().trim() === scrambleTarget.toUpperCase();
@@ -239,6 +322,7 @@ export default function FinalBoss() {
 
   // Grammar Phase Handler
   const handleGrammarAnswer = (idx: number) => {
+    setTimerActive(false);
     playSound('click');
     if (grammarResult) return;
     const correct = idx === grammarQ.correctIndex;
@@ -279,6 +363,7 @@ export default function FinalBoss() {
 
   // Conversation Phase Handler
   const handleConvAnswer = (idx: number) => {
+    setTimerActive(false);
     playSound('click');
     const correct = idx === convCorrect;
     if (correct) {
@@ -297,6 +382,7 @@ export default function FinalBoss() {
 
   // Reading Phase Handler
   const handleReadingAnswer = (idx: number) => {
+    setTimerActive(false);
     playSound('click');
     const correct = idx === readingCorrect;
     if (correct) {
@@ -366,14 +452,80 @@ export default function FinalBoss() {
         ))}
       </AnimatePresence>
 
-      {/* Slash Effect */}
+      {/* Slash Effect & Boss Sparks */}
       <AnimatePresence>
         {showSlash && (
+          <div className="absolute right-1/4 top-1/4 z-40 pointer-events-none">
+            {/* The X Slash */}
+            <motion.div
+              className="absolute -translate-x-1/2 -translate-y-1/2 w-64 h-2 bg-gradient-to-r from-transparent via-[#00E5FF] to-transparent shadow-[0_0_20px_#00E5FF]"
+              style={{ transform: 'rotate(-45deg)' }}
+              initial={{ opacity: 0, scale: 0.5 }}
+              animate={{ opacity: [0, 1, 0], scale: 1.5 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+            />
+            <motion.div
+              className="absolute -translate-x-1/2 -translate-y-1/2 w-64 h-2 bg-gradient-to-r from-transparent via-[#FF00FF] to-transparent shadow-[0_0_20px_#FF00FF]"
+              style={{ transform: 'rotate(45deg)' }}
+              initial={{ opacity: 0, scale: 0.5 }}
+              animate={{ opacity: [0, 1, 0], scale: 1.5 }}
+              transition={{ duration: 0.25, ease: "easeOut", delay: 0.05 }}
+            />
+            
+            {/* Particle Sparks */}
+            {!state.settings.reducedMotion && [...Array(12)].map((_, i) => (
+              <motion.div
+                key={i}
+                className="absolute w-2 h-2 rounded-full"
+                style={{ 
+                  backgroundColor: i % 2 === 0 ? '#00E5FF' : '#FF00FF',
+                  boxShadow: `0 0 10px ${i % 2 === 0 ? '#00E5FF' : '#FF00FF'}` 
+                }}
+                initial={{ x: 0, y: 0, opacity: 1, scale: 1.5 }}
+                animate={{
+                  x: Math.cos((i * Math.PI * 2) / 12) * (100 + Math.random() * 50),
+                  y: Math.sin((i * Math.PI * 2) / 12) * (100 + Math.random() * 50),
+                  opacity: 0,
+                  scale: 0
+                }}
+                transition={{ duration: 0.4, ease: "easeOut" }}
+              />
+            ))}
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Player Hit Sparks */}
+      <AnimatePresence>
+        {playerShaking && !state.settings.reducedMotion && (
+          <div className="absolute left-1/4 top-1/3 z-40 pointer-events-none">
+            {[...Array(10)].map((_, i) => (
+              <motion.div
+                key={i}
+                className="absolute w-3 h-3 rounded-full bg-red-500"
+                style={{ boxShadow: '0 0 15px #FF0000' }}
+                initial={{ x: 0, y: 0, opacity: 1, scale: 2 }}
+                animate={{
+                  x: (Math.random() - 0.5) * 200,
+                  y: (Math.random() - 0.5) * 200,
+                  opacity: 0,
+                  scale: 0
+                }}
+                transition={{ duration: 0.5, ease: "easeOut" }}
+              />
+            ))}
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Screen Flash */}
+      <AnimatePresence>
+        {showFlash && (
           <motion.div
-            className="absolute right-1/4 top-1/4 w-40 h-1 bg-gradient-to-r from-transparent via-white to-transparent z-40"
-            style={{ transform: 'rotate(-30deg)' }}
-            initial={{ x: -400, opacity: 0 }}
-            animate={{ x: 400, opacity: [0, 1, 0] }}
+            className="absolute inset-0 bg-white mix-blend-overlay z-30 pointer-events-none"
+            initial={{ opacity: 0.8 }}
+            animate={{ opacity: 0 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
           />
         )}
@@ -394,12 +546,31 @@ export default function FinalBoss() {
         </div>
 
         {/* Boss Info */}
-        <div className="text-center mb-4">
-          <p className="text-white/60 text-sm">{bossPhaseInfo[phase].name}</p>
-          <p className="text-sm" style={{ color: bossPhaseInfo[phase].color }}>
-            {bossPhaseInfo[phase].description}
-          </p>
-        </div>
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 text-center z-10 w-full max-w-md px-4">
+            <h2 className="text-2xl md:text-3xl font-black text-white drop-shadow-md mb-2">
+              {bossPhaseInfo[phase].name}
+            </h2>
+            
+            {/* Timer Bar */}
+            {gameStatus === 'playing' && phase !== 'defeated' && !showPhaseTransition && (
+              <div className="w-full bg-black/50 h-3 rounded-full overflow-hidden border border-white/20 mb-2 relative">
+                <motion.div 
+                  className={`h-full ${timeLeft <= 5 ? 'bg-red-500' : 'bg-[#00E5FF]'}`}
+                  initial={{ width: '100%' }}
+                  animate={{ width: `${(timeLeft / timePerQuestion) * 100}%` }}
+                  transition={{ duration: 1, ease: 'linear' }}
+                />
+                <div className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white drop-shadow-md">
+                  <Timer className="w-3 h-3 mr-1" />
+                  {timeLeft}s
+                </div>
+              </div>
+            )}
+            
+            <p className="text-[#FFE082] font-semibold text-sm md:text-base drop-shadow-md">
+              {bossPhaseInfo[phase].description}
+            </p>
+          </div>
 
         {/* Combatants */}
         <div className="flex justify-between items-end mb-6 px-4">
