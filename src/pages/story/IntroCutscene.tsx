@@ -23,7 +23,7 @@ const characterImages: Record<string, string> = {
 };
 
 export default function IntroCutscene() {
-  const { navigateTo, unlockAchievement } = useGame();
+  const { unlockAchievement, dispatch } = useGame();
   const { playSound } = useSoundManager();
   const [sceneIndex, setSceneIndex] = useState(0);
   const [dialogueIndex, setDialogueIndex] = useState(0);
@@ -108,11 +108,12 @@ export default function IntroCutscene() {
       setSceneIndex(sceneIndex + 1);
       setDialogueIndex(0);
     } else {
-      // End of intro
+      // End of intro — replace history so back from levelSelect goes to title, not intro
       unlockAchievement('first_steps');
-      navigateTo('levelSelect');
+      window.history.replaceState({ screen: 'levelSelect' }, '', '#levelSelect');
+      dispatch({ type: 'SET_SCREEN', screen: 'levelSelect' });
     }
-  }, [isTyping, showChoices, dialogueIndex, sceneIndex, currentScene, currentDialogue, activeResponse, navigateTo, unlockAchievement, playSound]);
+  }, [isTyping, showChoices, dialogueIndex, sceneIndex, currentScene, currentDialogue, activeResponse, dispatch, unlockAchievement, playSound]);
 
   const handleChoice = useCallback((choiceIndex: number) => {
     playSound('click');
@@ -275,7 +276,8 @@ export default function IntroCutscene() {
           e.stopPropagation();
           playSound('click');
           unlockAchievement('first_steps');
-          navigateTo('levelSelect');
+          window.history.replaceState({ screen: 'levelSelect' }, '', '#levelSelect');
+          dispatch({ type: 'SET_SCREEN', screen: 'levelSelect' });
         }}
       >
         Skip Intro

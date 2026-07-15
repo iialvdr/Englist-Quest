@@ -298,8 +298,10 @@ export default function VocabularyGate() {
           {showHint ? words[currentWordIndex]?.hint : `Use Hint (${state.player.inventory?.hints || 0} left)`}
         </button>
 
-        {/* Word Grid */}
-        <div className="flex-1 flex flex-col items-center justify-center gap-1 md:gap-2 mb-2 md:mb-4">
+        {/* Game Area Wrapper */}
+        <div className="flex-1 flex flex-col items-center justify-center w-full pb-4">
+          {/* Word Grid */}
+          <div className="flex flex-col items-center justify-center gap-1 md:gap-2 mb-4 md:mb-6">
           {guesses.map((row, rowIndex) => (
             <motion.div
               key={rowIndex}
@@ -344,7 +346,7 @@ export default function VocabularyGate() {
         </div>
 
         {/* Virtual Keyboard */}
-        <div className="flex flex-col gap-1.5 sm:gap-2 mb-2 md:mb-4 w-full max-w-[500px] mx-auto px-1 sm:px-2">
+        <div className="flex flex-col gap-1.5 sm:gap-2 w-full max-w-[500px] mx-auto px-1 sm:px-2">
           {KEYBOARD_ROWS.map((row, rowIndex) => (
             <div key={rowIndex} className="flex justify-center gap-1 sm:gap-1.5 w-full">
               {row.map((key) => {
@@ -372,6 +374,7 @@ export default function VocabularyGate() {
           ))}
         </div>
       </div>
+    </div>
 
       {/* Level Complete Modal */}
       <AnimatePresence>

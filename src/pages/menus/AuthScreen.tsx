@@ -91,7 +91,7 @@ export default function AuthScreen({ onGuest }: AuthScreenProps) {
         {/* Logo */}
         <div className="text-center mb-8">
 
-          <h1 className="text-3xl font-black text-white">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white">
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#9B4DCA] to-[#00E5FF]">
               REALM OF ENGLISH
             </span>

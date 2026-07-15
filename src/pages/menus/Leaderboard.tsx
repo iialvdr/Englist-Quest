@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ChevronLeft, Trophy, Medal, Award, RefreshCw, Globe, Loader2 } from 'lucide-react';
+import { ChevronLeft, Trophy, Medal, Award, RefreshCw, Loader2 } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useAuth } from '@/context/AuthContext';
 import { useState } from 'react';
@@ -13,7 +13,7 @@ export default function Leaderboard() {
 
   // Use cloud leaderboard if available, fall back to local
   const sourceLeaderboard = cloudLeaderboard.length > 0 ? cloudLeaderboard : state.leaderboard;
-  const isCloud = cloudLeaderboard.length > 0;
+
 
   const filteredLeaderboard = sourceLeaderboard.filter(entry => {
     if (filter === 'all') return true;
@@ -50,17 +50,11 @@ export default function Leaderboard() {
             <ChevronLeft className="w-6 h-6" />
           </button>
           <div className="flex-1">
-            <h1 className="text-2xl md:text-3xl font-black text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white">
               <span className="text-[#FFE082]">Leader</span>board
             </h1>
             <div className="flex items-center gap-2 mt-0.5">
               <p className="text-white/50 text-sm">Top players in the Language World</p>
-              {isCloud && (
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 border border-green-500/25 text-green-400 text-xs font-semibold">
-                  <Globe className="w-3 h-3" />
-                  Global
-                </span>
-              )}
             </div>
           </div>
           {cloudLoading && <Loader2 className="w-5 h-5 text-white/40 animate-spin" />}
@@ -113,7 +107,7 @@ export default function Leaderboard() {
 
         {/* Podium */}
         {filteredLeaderboard.length > 0 && !cloudLoading && (
-          <div className="flex justify-center items-end gap-1 sm:gap-4 mb-6 sm:mb-8 mt-6 sm:mt-10 h-40 sm:h-52 px-2 max-w-3xl mx-auto w-full">
+          <div className="flex justify-center items-end gap-1 sm:gap-4 mb-6 sm:mb-8 mt-12 sm:mt-16 h-52 sm:h-64 px-2 max-w-3xl mx-auto w-full">
             {[
               { rank: 1, data: filteredLeaderboard[1], height: 'h-20 sm:h-28', color: 'from-gray-300 to-gray-500', shadow: 'shadow-gray-400/50', icon: <Medal className="w-6 h-6 sm:w-8 sm:h-8 text-gray-300" /> },
               { rank: 0, data: filteredLeaderboard[0], height: 'h-28 sm:h-36', color: 'from-[#FFE082] to-amber-600', shadow: 'shadow-amber-500/50', icon: <Trophy className="w-8 h-8 sm:w-10 sm:h-10 text-[#FFE082]" /> },

@@ -57,7 +57,7 @@ export default function Credits() {
             <ChevronLeft className="w-6 h-6" />
           </button>
           <div>
-            <h1 className="text-3xl font-black text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white">
               <span className="text-[#9B4DCA]">C</span>redits
             </h1>
             <p className="text-white/50 text-sm">The people and tools behind this game</p>

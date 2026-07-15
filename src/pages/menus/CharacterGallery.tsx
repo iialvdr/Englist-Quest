@@ -101,7 +101,7 @@ export default function CharacterGallery() {
             <ChevronLeft className="w-6 h-6" />
           </button>
           <div>
-            <h1 className="text-2xl md:text-3xl font-black text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white">
               <span className="text-[#9B4DCA]">Character</span> Gallery
             </h1>
             <p className="text-white/50 text-sm">Meet the inhabitants of the Language World</p>

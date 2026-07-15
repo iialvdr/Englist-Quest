@@ -78,7 +78,7 @@ export default function Settings() {
               <ChevronLeft className="w-6 h-6" />
             </button>
             <div>
-              <h1 className="text-3xl font-black text-white">Settings</h1>
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white">Settings</h1>
               <p className="text-white/50 text-sm">Customize your experience</p>
             </div>
           </div>

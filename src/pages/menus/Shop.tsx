@@ -66,7 +66,7 @@ export default function Shop() {
                 <ChevronLeft className="w-6 h-6" />
               </button>
               <div>
-                <h1 className="text-2xl md:text-3xl font-black text-white flex items-center gap-2">
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white flex items-center gap-2">
                   <ShoppingCart className="w-8 h-8 text-[#FFD700]" />
                   Item Shop
                 </h1>

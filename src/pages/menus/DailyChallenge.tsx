@@ -7,6 +7,12 @@ import confetti from 'canvas-confetti';
 import { vocabularyWords } from '@/data/vocabulary';
 import { shuffleArray } from '@/utils/shuffle';
 
+const KEYBOARD_ROWS = [
+  ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+  ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+  ['BACK', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'ENTER'],
+];
+
 export default function DailyChallengeScreen() {
   const { addScore, state, completeDaily, dispatch, goBack } = useGame();
   const { playSound } = useSoundManager();
@@ -87,8 +93,7 @@ export default function DailyChallengeScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, timeLeft]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitGuess = () => {
     if (input.toUpperCase() === currentWord) {
       playSound('level_up');
       scoreRef.current += 1;
@@ -98,6 +103,30 @@ export default function DailyChallengeScreen() {
     } else {
       playSound('error');
       setInput('');
+    }
+  };
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    submitGuess();
+  };
+
+  const handleKeyPress = (key: string) => {
+    if (!isPlaying) return;
+
+    if (key === 'BACK' || key === 'BACKSPACE') {
+      setInput(prev => prev.slice(0, -1));
+      return;
+    }
+
+    if (key === 'ENTER') {
+      submitGuess();
+      return;
+    }
+
+    if (/^[A-Z]$/.test(key)) {
+      playSound('click');
+      setInput(prev => prev + key);
     }
   };
 
@@ -118,7 +147,7 @@ export default function DailyChallengeScreen() {
             <ChevronLeft className="w-6 h-6" />
           </button>
           <div className="flex-1">
-            <h1 className="text-3xl font-black text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white">
               Daily <span className="text-[#FF69B4]">Challenge</span>
             </h1>
             <p className="text-white/60 text-sm">Today's Special Event</p>
@@ -133,7 +162,7 @@ export default function DailyChallengeScreen() {
           </div>
         </div>
 
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex flex-col items-center justify-center gap-4">
           <div className="glass-panel p-8 md:p-12 rounded-3xl w-full max-w-3xl text-center">
             
             {!isPlaying && !gameOver && (
@@ -180,7 +209,7 @@ export default function DailyChallengeScreen() {
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value.toUpperCase())}
-                    className="w-full bg-black/30 border-2 border-white/20 rounded-xl px-6 py-4 text-center text-2xl font-bold text-white mb-4 focus:border-[#FF69B4] focus:outline-none transition-colors"
+                    className="w-full bg-black/30 border-2 border-white/20 rounded-xl px-6 py-4 text-center text-2xl font-bold text-white focus:border-[#FF69B4] focus:outline-none transition-colors"
                     placeholder="Type the word..."
                     autoFocus
                   />
@@ -235,6 +264,30 @@ export default function DailyChallengeScreen() {
             )}
 
           </div>
+
+          {/* Virtual Keyboard — outside card */}
+          {isPlaying && (
+            <div className="flex flex-col gap-1.5 sm:gap-2 w-full max-w-[500px] mx-auto px-1 sm:px-2">
+              {KEYBOARD_ROWS.map((row, rowIndex) => (
+                <div key={rowIndex} className="flex justify-center gap-1 sm:gap-1.5 w-full">
+                  {row.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => handleKeyPress(key)}
+                      className={`flex items-center justify-center rounded-lg bg-white/10 text-white font-bold hover:brightness-125 transition-all active:scale-95 select-none ${
+                        key === 'ENTER' || key === 'BACK'
+                          ? 'flex-[1.5] max-w-[65px] sm:max-w-[80px] h-12 sm:h-14 text-[10px] sm:text-xs'
+                          : 'flex-1 max-w-[38px] sm:max-w-[48px] h-12 sm:h-14 text-sm sm:text-lg'
+                      }`}
+                    >
+                      {key === 'BACK' ? '<<' : key}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

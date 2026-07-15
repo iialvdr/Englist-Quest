@@ -56,7 +56,7 @@ export default function LevelSelect() {
             <ChevronLeft className="w-6 h-6" />
           </motion.button>
           <div>
-            <h1 className="text-2xl md:text-4xl font-black text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white">
               Select <span className="text-[#9B4DCA]">Level</span>
             </h1>
             <p className="text-white/60 text-sm">Choose your challenge</p>
