@@ -7,11 +7,7 @@ import confetti from 'canvas-confetti';
 import { vocabularyWords } from '@/data/vocabulary';
 import { shuffleArray } from '@/utils/shuffle';
 
-const KEYBOARD_ROWS = [
-  ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
-  ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
-  ['BACK', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'ENTER'],
-];
+
 
 export default function DailyChallengeScreen() {
   const { addScore, state, completeDaily, dispatch, goBack } = useGame();
@@ -93,8 +89,8 @@ export default function DailyChallengeScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, timeLeft]);
 
-  const submitGuess = () => {
-    if (input.toUpperCase() === currentWord) {
+  const submitGuess = (currentInput: string) => {
+    if (currentInput.toUpperCase() === currentWord) {
       playSound('level_up');
       scoreRef.current += 1;
       setScore(scoreRef.current);
@@ -106,11 +102,6 @@ export default function DailyChallengeScreen() {
     }
   };
 
-  const handleSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    submitGuess();
-  };
-
   const handleKeyPress = (key: string) => {
     if (!isPlaying) return;
 
@@ -120,15 +111,40 @@ export default function DailyChallengeScreen() {
     }
 
     if (key === 'ENTER') {
-      submitGuess();
+      submitGuess(input);
       return;
     }
 
     if (/^[A-Z]$/.test(key)) {
-      playSound('click');
-      setInput(prev => prev + key);
+      setInput(prev => {
+        const countInScrambled = scrambled.split('').filter(c => c === key).length;
+        const countInPrev = prev.split('').filter(c => c === key).length;
+        if (countInPrev < countInScrambled) {
+          playSound('click');
+          return prev + key;
+        }
+        return prev;
+      });
     }
   };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isPlaying || gameOver) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === 'Backspace') {
+        handleKeyPress('BACK');
+      } else if (e.key === 'Enter') {
+        handleKeyPress('ENTER');
+      } else if (/^[a-zA-Z]$/.test(e.key)) {
+        handleKeyPress(e.key.toUpperCase());
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isPlaying, gameOver, input, scrambled, currentWord]);
 
   return (
     <div className="relative min-h-screen bg-[#2B203C] overflow-hidden">
@@ -200,21 +216,15 @@ export default function DailyChallengeScreen() {
                   </div>
                 </div>
 
-                <div className="text-5xl font-black text-white tracking-[0.2em] mb-8 bg-black/20 py-6 rounded-2xl border border-white/10">
+                <div className="text-3xl sm:text-5xl font-black text-white tracking-widest sm:tracking-[0.2em] mb-6 sm:mb-8 bg-black/20 py-4 sm:py-6 px-2 sm:px-4 rounded-2xl border border-white/10 break-all w-full">
                   {scrambled}
                 </div>
 
-                <form onSubmit={handleSubmit}>
-                  <input
-                    type="text"
-                    value={input}
-                    onChange={(e) => setInput(e.target.value.toUpperCase())}
-                    className="w-full bg-black/30 border-2 border-white/20 rounded-xl px-6 py-4 text-center text-2xl font-bold text-white focus:border-[#FF69B4] focus:outline-none transition-colors"
-                    placeholder="Type the word..."
-                    autoFocus
-                  />
-                  <button type="submit" className="hidden">Submit</button>
-                </form>
+                <div className="w-full bg-black/30 border-2 border-white/20 rounded-xl px-6 py-4 text-center min-h-[68px] flex items-center justify-center transition-colors">
+                  <span className="text-2xl font-bold text-white tracking-[0.2em]">
+                    {input || <span className="text-white/30 tracking-normal">Type the word...</span>}
+                  </span>
+                </div>
               </motion.div>
             )}
 
@@ -265,27 +275,72 @@ export default function DailyChallengeScreen() {
 
           </div>
 
-          {/* Virtual Keyboard — outside card */}
+          {/* Letter Pool Keyboard */}
           {isPlaying && (
-            <div className="flex flex-col gap-1.5 sm:gap-2 w-full max-w-[500px] mx-auto px-1 sm:px-2">
-              {KEYBOARD_ROWS.map((row, rowIndex) => (
-                <div key={rowIndex} className="flex justify-center gap-1 sm:gap-1.5 w-full">
-                  {row.map((key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => handleKeyPress(key)}
-                      className={`flex items-center justify-center rounded-lg bg-white/10 text-white font-bold hover:brightness-125 transition-all active:scale-95 select-none ${
-                        key === 'ENTER' || key === 'BACK'
-                          ? 'flex-[1.5] max-w-[65px] sm:max-w-[80px] h-12 sm:h-14 text-[10px] sm:text-xs'
-                          : 'flex-1 max-w-[38px] sm:max-w-[48px] h-12 sm:h-14 text-sm sm:text-lg'
-                      }`}
-                    >
-                      {key === 'BACK' ? '<<' : key}
-                    </button>
-                  ))}
-                </div>
-              ))}
+            <div className="flex flex-col gap-3 w-full max-w-[500px] mx-auto px-2 mt-4">
+              <div className="flex flex-col gap-3 sm:gap-4 w-full">
+                {(() => {
+                  const usedIndices = new Set<number>();
+                  for (const char of input) {
+                    const idx = scrambled.split('').findIndex((c, i) => c === char && !usedIndices.has(i));
+                    if (idx !== -1) usedIndices.add(idx);
+                  }
+                  
+                  const chars = scrambled.split('');
+                  const mid = chars.length > 4 ? Math.ceil(chars.length / 2) : chars.length;
+                  const firstRow = chars.slice(0, mid);
+                  const secondRow = chars.slice(mid);
+                  
+                  const renderButton = (char: string, index: number) => {
+                    const isUsed = usedIndices.has(index);
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        onClick={() => !isUsed && handleKeyPress(char)}
+                        disabled={isUsed}
+                        className={`flex items-center justify-center rounded-xl font-black transition-all select-none w-12 h-14 sm:w-14 sm:h-16 text-xl sm:text-2xl
+                          ${isUsed 
+                            ? 'bg-transparent border-2 border-white/10 text-white/10 pointer-events-none' 
+                            : 'bg-white/10 text-white hover:bg-white/20 active:scale-95 shadow-[0_4px_0_rgba(255,255,255,0.1)]'
+                          }`}
+                      >
+                        {char}
+                      </button>
+                    );
+                  };
+
+                  return (
+                    <>
+                      <div className="flex flex-wrap justify-center gap-3 sm:gap-4 w-full">
+                        {firstRow.map((char, i) => renderButton(char, i))}
+                      </div>
+                      {secondRow.length > 0 && (
+                        <div className="flex flex-wrap justify-center gap-3 sm:gap-4 w-full">
+                          {secondRow.map((char, i) => renderButton(char, mid + i))}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+              
+              <div className="flex justify-center gap-2 sm:gap-3 w-full mt-2">
+                <button
+                  type="button"
+                  onClick={() => handleKeyPress('BACK')}
+                  className="flex-1 max-w-[140px] flex items-center justify-center rounded-xl bg-white/10 text-white font-bold hover:bg-white/20 transition-all active:scale-95 select-none h-12 sm:h-14 text-sm sm:text-base shadow-[0_4px_0_rgba(255,255,255,0.1)]"
+                >
+                  BACKSPACE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleKeyPress('ENTER')}
+                  className="flex-1 max-w-[140px] flex items-center justify-center rounded-xl bg-[#FF69B4] text-white font-bold hover:brightness-110 transition-all active:scale-95 select-none h-12 sm:h-14 text-sm sm:text-base shadow-[0_4px_0_#D84C94]"
+                >
+                  ENTER
+                </button>
+              </div>
             </div>
           )}
         </div>
