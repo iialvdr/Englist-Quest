@@ -308,7 +308,10 @@
 /* Responsive */
 @media (max-width: 768px) {
   .wordle-tile {
-    @apply w-10 h-10 text-xl;
+    @apply w-9 h-9 text-lg;
+  }
+  .dialogue-box {
+    @apply rounded-2xl p-4;
   }
 }
 

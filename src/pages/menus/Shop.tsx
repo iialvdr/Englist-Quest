@@ -54,8 +54,8 @@ export default function Shop() {
       <div className="relative z-10 min-h-screen p-4 md:p-8 max-w-7xl mx-auto flex flex-col items-center">
         <div className="w-full">
           {/* Header */}
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between mb-4 md:mb-8">
+            <div className="flex items-center gap-3">
               <button
                 onClick={() => {
                   playSound('click');
@@ -66,7 +66,7 @@ export default function Shop() {
                 <ChevronLeft className="w-6 h-6" />
               </button>
               <div>
-                <h1 className="text-3xl font-black text-white flex items-center gap-2">
+                <h1 className="text-2xl md:text-3xl font-black text-white flex items-center gap-2">
                   <ShoppingCart className="w-8 h-8 text-[#FFD700]" />
                   Item Shop
                 </h1>
@@ -75,9 +75,9 @@ export default function Shop() {
             </div>
 
             {/* Coin Balance */}
-            <div className="glass-panel px-6 py-3 rounded-2xl flex items-center gap-3">
+            <div className="glass-panel px-3 md:px-6 py-2 md:py-3 rounded-2xl flex items-center gap-2 md:gap-3">
               <Coins className="w-6 h-6 text-[#FFD700]" />
-              <span className="text-2xl font-bold text-[#FFD700]">
+              <span className="text-lg md:text-2xl font-bold text-[#FFD700]">
                 {state.player.coins.toLocaleString()}
               </span>
             </div>
@@ -88,7 +88,7 @@ export default function Shop() {
             {items.map((item, index) => (
               <motion.div
                 key={item.id}
-                className="glass-panel rounded-3xl p-6 border border-white/10 flex flex-col"
+                className="glass-panel rounded-2xl md:rounded-3xl p-4 md:p-6 border border-white/10 flex flex-col"
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
@@ -111,7 +111,7 @@ export default function Shop() {
                 <button
                   onClick={() => handleBuy(item.id, item.cost)}
                   disabled={state.player.coins < item.cost}
-                  className={`w-full py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-2 transition-all ${
+                  className={`w-full py-3 md:py-4 rounded-xl font-bold text-base md:text-lg flex items-center justify-center gap-2 transition-all ${
                     state.player.coins >= item.cost
                       ? 'bg-[#FFD700] text-[#2B203C] hover:bg-[#FFE082] hover:scale-[1.02] active:scale-95 shadow-[0_4px_0_#B8860B]'
                       : 'bg-white/5 text-white/30 cursor-not-allowed border border-white/10'

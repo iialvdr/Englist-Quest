@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft, Calendar, Trophy, Zap, AlertTriangle } from 'lucide-react';
+import { ChevronLeft, Calendar, Trophy, Zap, AlertTriangle, Flame } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';
@@ -20,9 +20,16 @@ export default function DailyChallengeScreen() {
   const [gameOver, setGameOver] = useState(false);
   const [justWon, setJustWon] = useState(false);
 
+  // Refs to track latest values without stale closure issues
+  const scoreRef = useRef(0);
+  const hasEndedRef = useRef(false);
+
   // Initialize Daily Challenge details
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-  const isCompleted = state.dailyChallenge?.completed || state.lastDailyCheck === new Date().toISOString().split('T')[0] && state.dailyChallenge?.completed;
+  const todayStr = new Date().toISOString().split('T')[0];
+  const isCompleted = state.dailyChallenge?.completed || state.lastDailyCheck === todayStr && state.dailyChallenge?.completed;
+  
+  // A streak is only 'lit' (secured) if they completed the daily challenge today
+  const isStreakSecuredToday = state.player.lastDailyCompleteDate === todayStr;
 
   const getNewWord = () => {
     const wordObj = shuffleArray(vocabularyWords)[0];
@@ -39,6 +46,8 @@ export default function DailyChallengeScreen() {
 
   const startGame = () => {
     playSound('click');
+    scoreRef.current = 0;
+    hasEndedRef.current = false;
     setIsPlaying(true);
     setScore(0);
     setTimeLeft(60);
@@ -47,33 +56,43 @@ export default function DailyChallengeScreen() {
     getNewWord();
   };
 
+  // Countdown timer — only responsible for decrementing time
   useEffect(() => {
-    if (isPlaying && timeLeft > 0) {
-      const timer = setInterval(() => setTimeLeft(t => t - 1), 1000);
-      return () => clearInterval(timer);
-    } else if (isPlaying && timeLeft === 0) {
-      setIsPlaying(false);
-      setGameOver(true);
-      playSound('level_up');
-      
-      if (score >= 3 && !isCompleted) {
-        completeDaily();
-        addScore(score * 100, score * 50);
-        dispatch({ type: 'ADD_ITEM', item: 'hints', amount: 1 });
-        dispatch({ type: 'ADD_ITEM', item: 'shields', amount: 1 });
-        setJustWon(true);
-        confetti({ particleCount: 100, spread: 70 });
-      } else if (score >= 3) {
-        confetti({ particleCount: 100, spread: 70 });
-      }
+    if (!isPlaying || timeLeft <= 0) return;
+    const timer = setInterval(() => setTimeLeft(t => t - 1), 1000);
+    return () => clearInterval(timer);
+  }, [isPlaying, timeLeft]);
+
+  // Game-over handler — fires once when timeLeft hits 0
+  useEffect(() => {
+    if (!isPlaying || timeLeft !== 0) return;
+    if (hasEndedRef.current) return; // Prevent double-fire
+    hasEndedRef.current = true;
+
+    setIsPlaying(false);
+    setGameOver(true);
+    playSound('level_up');
+
+    const finalScore = scoreRef.current;
+    if (finalScore >= 3 && !isCompleted) {
+      completeDaily();
+      addScore(finalScore * 100, finalScore * 50);
+      dispatch({ type: 'ADD_ITEM', item: 'hints', amount: 1 });
+      dispatch({ type: 'ADD_ITEM', item: 'shields', amount: 1 });
+      setJustWon(true);
+      confetti({ particleCount: 100, spread: 70 });
+    } else if (finalScore >= 3) {
+      confetti({ particleCount: 100, spread: 70 });
     }
-  }, [isPlaying, timeLeft, playSound, score, completeDaily, addScore, dispatch, isCompleted]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlaying, timeLeft]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (input.toUpperCase() === currentWord) {
       playSound('level_up');
-      setScore(s => s + 1);
+      scoreRef.current += 1;
+      setScore(scoreRef.current);
       setInput('');
       getNewWord();
     } else {
@@ -102,7 +121,15 @@ export default function DailyChallengeScreen() {
             <h1 className="text-3xl font-black text-white">
               Daily <span className="text-[#FF69B4]">Challenge</span>
             </h1>
-            <p className="text-white/60 text-sm">{today}'s Special Event</p>
+            <p className="text-white/60 text-sm">Today's Special Event</p>
+          </div>
+          
+          {/* Streak Indicator */}
+          <div className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border transition-all ${isStreakSecuredToday ? 'bg-orange-500/10 border-orange-500/30' : 'bg-white/5 border-white/10'}`}>
+            <Flame className={`w-5 h-5 sm:w-6 sm:h-6 transition-all ${isStreakSecuredToday ? 'text-orange-500 drop-shadow-[0_0_8px_rgba(249,115,22,0.8)]' : 'text-white/30'}`} />
+            <p className={`font-black text-lg ${isStreakSecuredToday ? 'text-orange-400' : 'text-white/30'}`}>
+              {state.player.streak}
+            </p>
           </div>
         </div>
 
@@ -177,7 +204,13 @@ export default function DailyChallengeScreen() {
                   {justWon && (
                     <div className="mt-4 p-4 bg-white/5 rounded-xl border border-white/10 text-green-400 font-bold">
                       <p>Rewards Earned:</p>
-                      <p className="text-white">+1 Hint, +1 Shield, +{score * 100} Coins & Score</p>
+                      <p className="text-white text-sm mt-1">+1 Hint, +1 Shield</p>
+                      <p className="text-[#FFD700] text-sm font-black mt-1">+{Math.floor((score * 100) * (1 + state.player.streak * 0.1))} Coins & Score</p>
+                      {state.player.streak > 0 && (
+                        <p className="text-[#FFD700]/70 text-xs mt-1">
+                          (Includes +{state.player.streak * 10}% streak bonus!)
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>

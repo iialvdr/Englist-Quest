@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useSoundManager } from '@/hooks/useSoundManager';
 
 export default function Leaderboard() {
-  const { state, goBack, cloudLeaderboard, cloudLoading, navigateTo } = useGame();
+  const { state, goBack, cloudLeaderboard, cloudLoading, submitLeaderboard, fetchCloudLeaderboard } = useGame();
   const { username } = useAuth();
   const { playSound } = useSoundManager();
   const [filter, setFilter] = useState<'all' | 'week' | 'today'>('all');
@@ -39,7 +39,7 @@ export default function Leaderboard() {
 
       <div className="relative z-10 min-h-screen p-4 md:p-8 max-w-7xl mx-auto">
         {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
+        <div className="flex items-center gap-3 mb-4 md:mb-8">
           <button
             onClick={() => {
               playSound('click');
@@ -50,7 +50,7 @@ export default function Leaderboard() {
             <ChevronLeft className="w-6 h-6" />
           </button>
           <div className="flex-1">
-            <h1 className="text-3xl font-black text-white">
+            <h1 className="text-2xl md:text-3xl font-black text-white">
               <span className="text-[#FFE082]">Leader</span>board
             </h1>
             <div className="flex items-center gap-2 mt-0.5">
@@ -66,7 +66,11 @@ export default function Leaderboard() {
           {cloudLoading && <Loader2 className="w-5 h-5 text-white/40 animate-spin" />}
           {!cloudLoading && (
             <button
-              onClick={() => navigateTo('leaderboard')}
+              onClick={async () => {
+                playSound('click');
+                await submitLeaderboard();
+                fetchCloudLeaderboard();
+              }}
               className="p-2 rounded-xl bg-white/5 text-white/40 hover:text-white/70 hover:bg-white/10 transition-all"
               title="Refresh"
             >
@@ -109,11 +113,11 @@ export default function Leaderboard() {
 
         {/* Podium */}
         {filteredLeaderboard.length > 0 && !cloudLoading && (
-          <div className="flex justify-center items-end gap-1 sm:gap-4 mb-8 sm:mb-12 mt-12 sm:mt-16 h-56 sm:h-72 px-2 max-w-3xl mx-auto w-full">
+          <div className="flex justify-center items-end gap-1 sm:gap-4 mb-6 sm:mb-8 mt-6 sm:mt-10 h-40 sm:h-52 px-2 max-w-3xl mx-auto w-full">
             {[
-              { rank: 1, data: filteredLeaderboard[1], height: 'h-32 sm:h-40', color: 'from-gray-300 to-gray-500', shadow: 'shadow-gray-400/50', icon: <Medal className="w-8 h-8 sm:w-10 sm:h-10 text-gray-300" /> },
-              { rank: 0, data: filteredLeaderboard[0], height: 'h-44 sm:h-56', color: 'from-[#FFE082] to-amber-600', shadow: 'shadow-amber-500/50', icon: <Trophy className="w-10 h-10 sm:w-14 sm:h-14 text-[#FFE082]" /> },
-              { rank: 2, data: filteredLeaderboard[2], height: 'h-24 sm:h-32', color: 'from-amber-600 to-amber-800', shadow: 'shadow-amber-700/50', icon: <Award className="w-6 h-6 sm:w-8 sm:h-8 text-amber-500" /> },
+              { rank: 1, data: filteredLeaderboard[1], height: 'h-20 sm:h-28', color: 'from-gray-300 to-gray-500', shadow: 'shadow-gray-400/50', icon: <Medal className="w-6 h-6 sm:w-8 sm:h-8 text-gray-300" /> },
+              { rank: 0, data: filteredLeaderboard[0], height: 'h-28 sm:h-36', color: 'from-[#FFE082] to-amber-600', shadow: 'shadow-amber-500/50', icon: <Trophy className="w-8 h-8 sm:w-10 sm:h-10 text-[#FFE082]" /> },
+              { rank: 2, data: filteredLeaderboard[2], height: 'h-14 sm:h-20', color: 'from-amber-600 to-amber-800', shadow: 'shadow-amber-700/50', icon: <Award className="w-5 h-5 sm:w-7 sm:h-7 text-amber-500" /> },
             ].map((step, idx) => {
               if (!step.data) return <div key={idx} className="flex-1 max-w-[140px]" />; // Empty placeholder
               

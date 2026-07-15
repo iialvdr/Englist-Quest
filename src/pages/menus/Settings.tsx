@@ -299,39 +299,16 @@ export default function Settings() {
               Danger Zone
             </h2>
 
-            {!showResetConfirm ? (
-              <button
-                onClick={() => {
-                  playSound('click');
-                  setShowResetConfirm(true);
-                }}
-                className="w-full py-3 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-all flex items-center justify-center gap-2"
-              >
-                <RotateCcw className="w-4 h-4" />
-                Reset All Progress
-              </button>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-white/60 text-sm">Are you sure? This cannot be undone!</p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      playSound('click');
-                      setShowResetConfirm(false);
-                    }}
-                    className="flex-1 py-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleReset}
-                    className="flex-1 py-2 rounded-xl bg-red-500 text-white hover:bg-red-600 transition-all"
-                  >
-                    Reset
-                  </button>
-                </div>
-              </div>
-            )}
+            <button
+              onClick={() => {
+                playSound('click');
+                setShowResetConfirm(true);
+              }}
+              className="w-full py-3 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-all flex items-center justify-center gap-2"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Reset All Progress
+            </button>
           </motion.div>
           </div>
         </div>
@@ -389,6 +366,48 @@ export default function Settings() {
                   className="flex-1 py-3 rounded-xl bg-[#00E5FF] text-[#2B203C] font-bold hover:bg-[#00E5FF]/80 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {isUpdating ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {/* Reset Confirm Modal */}
+        {showResetConfirm && (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="glass-panel p-8 rounded-3xl w-full max-w-md border-red-500/30"
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+            >
+              <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto mb-4">
+                <RotateCcw className="w-8 h-8 text-red-400" />
+              </div>
+              <h2 className="text-2xl font-bold text-white mb-2 text-center">Reset All Progress</h2>
+              <p className="text-white/60 mb-2 text-center text-sm">This will permanently delete all your progress, scores, achievements, and items.</p>
+              <p className="text-red-400 font-semibold mb-8 text-center text-sm">This action cannot be undone!</p>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    playSound('click');
+                    setShowResetConfirm(false);
+                  }}
+                  className="flex-1 py-3 rounded-xl bg-white/10 text-white font-bold hover:bg-white/20 transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleReset}
+                  className="flex-1 py-3 rounded-xl bg-red-500 text-white font-bold hover:bg-red-600 transition-all"
+                >
+                  Reset
                 </button>
               </div>
             </motion.div>

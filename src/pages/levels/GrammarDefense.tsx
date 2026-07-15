@@ -239,7 +239,7 @@ export default function GrammarDefense() {
         {/* Battle Arena */}
         <div className="flex-1 flex flex-col">
           {/* Combatants */}
-          <div className="flex justify-between items-end mb-8 px-4">
+          <div className="flex justify-between items-end mb-4 md:mb-8 px-2 md:px-4">
             {/* Player */}
             <motion.div
               className="flex flex-col items-center"
@@ -250,14 +250,14 @@ export default function GrammarDefense() {
                 <img
                   src="/images/characters/lexi-normal.png"
                   alt="Player"
-                  className="w-24 h-24 object-cover rounded-full border-4 border-[#9B4DCA]"
+                  className="w-16 h-16 md:w-24 md:h-24 object-cover rounded-full border-4 border-[#9B4DCA]"
                 />
                 <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-[#9B4DCA] rounded-full flex items-center justify-center">
                   <Swords className="w-4 h-4 text-white" />
                 </div>
               </div>
               <p className="text-white font-bold mt-2">You</p>
-              <div className="w-32 mt-1">
+              <div className="w-24 md:w-32 mt-1">
                 <div className="health-bar-container">
                   <motion.div
                     className="health-bar-fill"
@@ -270,7 +270,7 @@ export default function GrammarDefense() {
             </motion.div>
 
             {/* VS */}
-            <div className="text-4xl font-black text-[#FF00FF] animate-pulse">VS</div>
+            <div className="text-3xl md:text-4xl font-black text-[#FF00FF] animate-pulse">VS</div>
 
             {/* Enemy */}
             <motion.div
@@ -282,14 +282,14 @@ export default function GrammarDefense() {
                 <img
                   src="/images/characters/shadow-error.png"
                   alt={enemyName}
-                  className="w-24 h-24 object-cover rounded-full border-4 border-[#FF00FF]"
+                  className="w-16 h-16 md:w-24 md:h-24 object-cover rounded-full border-4 border-[#FF00FF]"
                 />
                 <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-[#FF00FF] rounded-full flex items-center justify-center">
                   <Shield className="w-4 h-4 text-white" />
                 </div>
               </div>
               <p className="text-white font-bold mt-2">{enemyName}</p>
-              <div className="w-32 mt-1">
+              <div className="w-24 md:w-32 mt-1">
                 <div className="health-bar-container">
                   <motion.div
                     className="health-bar-fill"
@@ -305,7 +305,7 @@ export default function GrammarDefense() {
           <AnimatePresence mode="wait">
             <motion.div
               key={currentQuestionIndex}
-              className="glass-panel rounded-3xl p-6 mb-4"
+              className="glass-panel rounded-2xl md:rounded-3xl p-4 md:p-6 mb-4"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
@@ -320,7 +320,7 @@ export default function GrammarDefense() {
                 <span className="text-[#4488FF] text-sm font-bold">Gram says:</span>
               </div>
 
-              <p className="text-white text-lg font-semibold mb-2">
+              <p className="text-white text-base md:text-lg font-semibold mb-2">
                 {currentQuestion?.question}
               </p>
 
@@ -433,12 +433,20 @@ export default function GrammarDefense() {
               <p className={`text-xl font-bold mb-2 ${gameStatus === 'won' ? 'text-[#FFE082]' : 'text-red-400'}`}>
                 Score: {totalScore}
               </p>
-              {gameStatus === 'won' && (
-                <div className="bg-[#FFD700]/10 border border-[#FFD700]/30 rounded-xl px-4 py-3 mb-6">
-                  <p className="text-[#FFD700] font-bold text-sm">🪙 Coins Earned: +{totalScore}</p>
-                  <p className="text-white/50 text-xs mt-1">Total: {state.player.coins + totalScore} coins</p>
-                </div>
-              )}
+              {gameStatus === 'won' && (() => {
+                const finalCoins = Math.floor(totalScore * (1 + state.player.streak * 0.1));
+                return (
+                  <div className="bg-[#FFD700]/10 border border-[#FFD700]/30 rounded-xl px-4 py-3 mb-6">
+                    <p className="text-[#FFD700] font-bold text-sm">🪙 Coins Earned: +{finalCoins}</p>
+                    {state.player.streak > 0 && (
+                      <p className="text-[#FFD700]/70 text-xs mt-1">
+                        (Includes +{state.player.streak * 10}% streak bonus!)
+                      </p>
+                    )}
+                    <p className="text-white/50 text-xs mt-1">Total: {state.player.coins + finalCoins} coins</p>
+                  </div>
+                );
+              })()}
               <div className="flex gap-3">
                 <button
                   onClick={() => {

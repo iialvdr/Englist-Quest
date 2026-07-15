@@ -38,6 +38,7 @@ export type Database = {
           gems: string[];
           story_choices: number[];
           level_scores: Record<number, number>;
+          last_daily_complete_date?: string;
           created_at: string;
           updated_at: string;
         };
@@ -54,6 +55,7 @@ export type Database = {
           gems?: string[];
           story_choices?: number[];
           level_scores?: Record<number, number>;
+          last_daily_complete_date?: string;
         };
         Update: {
           xp?: number;
@@ -67,6 +69,7 @@ export type Database = {
           gems?: string[];
           story_choices?: number[];
           level_scores?: Record<number, number>;
+          last_daily_complete_date?: string;
           updated_at?: string;
         };
       };

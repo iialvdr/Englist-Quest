@@ -10,7 +10,7 @@ import type { VocabularyWord } from '@/types/game';
 const KEYBOARD_ROWS = [
   ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
   ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
-  ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BACK'],
+  ['BACK', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'ENTER'],
 ];
 
 type TileStatus = 'correct' | 'present' | 'absent' | 'empty';
@@ -261,7 +261,7 @@ export default function VocabularyGate() {
         </div>
 
         {/* Voca Guide */}
-        <div className="flex items-center gap-3 mb-4 justify-center">
+        <div className="flex items-center gap-2 mb-2 md:mb-4 justify-center">
           <img
             src="/images/characters/voca-normal.png"
             alt="Voca"
@@ -299,7 +299,7 @@ export default function VocabularyGate() {
         </button>
 
         {/* Word Grid */}
-        <div className="flex-1 flex flex-col items-center justify-center gap-2 mb-4">
+        <div className="flex-1 flex flex-col items-center justify-center gap-1 md:gap-2 mb-2 md:mb-4">
           {guesses.map((row, rowIndex) => (
             <motion.div
               key={rowIndex}
@@ -338,15 +338,15 @@ export default function VocabularyGate() {
         </div>
 
         {/* Score */}
-        <div className="text-center mb-4">
+        <div className="text-center mb-2 md:mb-4">
           <p className="text-[#FFE082] font-bold">Score: {totalScore}</p>
           <p className="text-white/50 text-xs">Words Solved: {wordsSolved}/5</p>
         </div>
 
         {/* Virtual Keyboard */}
-        <div className="flex flex-col gap-1.5 mb-4">
+        <div className="flex flex-col gap-1.5 sm:gap-2 mb-2 md:mb-4 w-full max-w-[500px] mx-auto px-1 sm:px-2">
           {KEYBOARD_ROWS.map((row, rowIndex) => (
-            <div key={rowIndex} className="flex justify-center gap-1">
+            <div key={rowIndex} className="flex justify-center gap-1 sm:gap-1.5 w-full">
               {row.map((key) => {
                 const status = keyboardStatus[key];
                 let bgColor = 'bg-white/10';
@@ -358,7 +358,11 @@ export default function VocabularyGate() {
                   <button
                     key={key}
                     onClick={() => handleKeyPress(key)}
-                    className={`${key === 'ENTER' || key === 'BACK' ? 'px-3 text-xs' : 'w-8 sm:w-10'} h-12 rounded-lg ${bgColor} text-white font-bold hover:brightness-125 transition-all active:scale-95`}
+                    className={`flex items-center justify-center rounded-lg ${bgColor} text-white font-bold hover:brightness-125 transition-all active:scale-95 select-none ${
+                      key === 'ENTER' || key === 'BACK' 
+                        ? 'flex-[1.5] max-w-[65px] sm:max-w-[80px] h-12 sm:h-14 text-[10px] sm:text-xs' 
+                        : 'flex-1 max-w-[38px] sm:max-w-[48px] h-12 sm:h-14 text-sm sm:text-lg'
+                    }`}
                   >
                     {key === 'BACK' ? '<<' : key}
                   </button>
@@ -404,12 +408,20 @@ export default function VocabularyGate() {
               <p className={`text-xl font-bold mb-2 ${totalScore >= 250 ? 'text-[#FFE082]' : 'text-red-400'}`}>
                 Score: {totalScore}
               </p>
-              {totalScore >= 250 && (
-                <div className="bg-[#FFD700]/10 border border-[#FFD700]/30 rounded-xl px-4 py-3 mb-6">
-                  <p className="text-[#FFD700] font-bold text-sm">🪙 Coins Earned: +{totalScore}</p>
-                  <p className="text-white/50 text-xs mt-1">Total: {state.player.coins + totalScore} coins</p>
-                </div>
-              )}
+              {totalScore >= 250 && (() => {
+                const finalCoins = Math.floor(totalScore * (1 + state.player.streak * 0.1));
+                return (
+                  <div className="bg-[#FFD700]/10 border border-[#FFD700]/30 rounded-xl px-4 py-3 mb-6">
+                    <p className="text-[#FFD700] font-bold text-sm">🪙 Coins Earned: +{finalCoins}</p>
+                    {state.player.streak > 0 && (
+                      <p className="text-[#FFD700]/70 text-xs mt-1">
+                        (Includes +{state.player.streak * 10}% streak bonus!)
+                      </p>
+                    )}
+                    <p className="text-white/50 text-xs mt-1">Total: {state.player.coins + finalCoins} coins</p>
+                  </div>
+                );
+              })()}
               
               <div className="flex gap-3">
                 <button

@@ -43,7 +43,7 @@ export default function LevelSelect() {
       {/* Content */}
       <div className="relative z-10 min-h-screen p-4 md:p-8 max-w-7xl mx-auto flex flex-col">
         {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
+        <div className="flex items-center gap-3 mb-4 md:mb-8">
           <motion.button
             onClick={() => {
               playSound('click');
@@ -56,7 +56,7 @@ export default function LevelSelect() {
             <ChevronLeft className="w-6 h-6" />
           </motion.button>
           <div>
-            <h1 className="text-3xl md:text-4xl font-black text-white">
+            <h1 className="text-2xl md:text-4xl font-black text-white">
               Select <span className="text-[#9B4DCA]">Level</span>
             </h1>
             <p className="text-white/60 text-sm">Choose your challenge</p>
@@ -65,7 +65,7 @@ export default function LevelSelect() {
 
         {/* Player Stats */}
         <motion.div
-          className="glass-panel rounded-2xl p-4 mb-8 flex items-center gap-6 w-full"
+          className="glass-panel rounded-2xl p-3 md:p-4 mb-4 md:mb-8 flex items-center gap-4 w-full"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
         >
@@ -90,7 +90,7 @@ export default function LevelSelect() {
 
         {/* Inventory */}
         <motion.div
-          className="flex gap-4 mb-8"
+          className="flex gap-3 mb-4 md:mb-8"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
@@ -110,7 +110,7 @@ export default function LevelSelect() {
         </motion.div>
 
         {/* Level Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6 w-full">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6 w-full">
           {levels.map((level, index) => {
             const unlocked = isLevelUnlocked(level.id);
             const completed = completedLevels.includes(level.id);
@@ -125,7 +125,7 @@ export default function LevelSelect() {
                     setSelectedLevelId(level.id);
                   }
                 }}
-                className={`relative rounded-3xl p-6 text-left transition-all duration-300 border-2 ${
+                className={`relative rounded-2xl md:rounded-3xl p-4 md:p-6 text-left transition-all duration-300 border-2 ${
                   unlocked
                     ? 'hover:scale-[1.02] hover:shadow-lg cursor-pointer'
                     : 'opacity-60 cursor-not-allowed'
@@ -251,7 +251,7 @@ export default function LevelSelect() {
               exit={{ scale: 0.8, y: 50 }}
               onClick={e => e.stopPropagation()}
             >
-              <h2 className="text-2xl font-black text-white mb-6 text-center">Select Difficulty</h2>
+              <h2 className="text-xl md:text-2xl font-black text-white mb-4 md:mb-6 text-center">Select Difficulty</h2>
               <div className="flex flex-col gap-4">
                 {(['easy', 'medium', 'hard'] as const).map(diff => (
                   <button

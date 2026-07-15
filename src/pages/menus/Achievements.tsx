@@ -17,7 +17,7 @@ export default function Achievements() {
 
       <div className="relative z-10 min-h-screen p-4 md:p-8 max-w-7xl mx-auto">
         {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
+        <div className="flex items-center gap-3 mb-4 md:mb-8">
           <button
             onClick={() => {
               playSound('click');
@@ -28,7 +28,7 @@ export default function Achievements() {
             <ChevronLeft className="w-6 h-6" />
           </button>
           <div>
-            <h1 className="text-3xl font-black text-white">
+            <h1 className="text-2xl md:text-3xl font-black text-white">
               <span className="text-[#FFE082]">Achieve</span>ments
             </h1>
             <p className="text-white/50 text-sm">{unlockedCount}/{totalCount} unlocked</p>
@@ -36,7 +36,7 @@ export default function Achievements() {
         </div>
 
         {/* Progress Bar */}
-        <div className="glass-panel rounded-2xl p-4 mb-8 w-full">
+        <div className="glass-panel rounded-2xl p-3 md:p-4 mb-4 md:mb-8 w-full">
           <div className="flex items-center justify-between mb-2">
             <span className="text-white/60 text-sm">Completion Progress</span>
             <span className="text-[#FFE082] font-bold">{Math.round(progress)}%</span>
@@ -59,7 +59,7 @@ export default function Achievements() {
             return (
               <motion.div
                 key={achievement.id}
-                className={`glass-panel rounded-2xl p-4 flex items-center gap-4 transition-all ${
+                className={`glass-panel rounded-xl md:rounded-2xl p-3 md:p-4 flex items-center gap-3 md:gap-4 transition-all ${
                   isUnlocked ? 'border-[#FFE082]/30' : 'opacity-60'
                 }`}
                 initial={{ opacity: 0, y: 20 }}

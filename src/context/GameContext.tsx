@@ -200,8 +200,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         ...state.player.levelStars,
         [action.level]: Math.max(state.player.levelStars?.[action.level] || 0, action.stars),
       };
-      // Increase streak when completing a level successfully
-      const streak = state.player.streak + 1;
       
       return {
         ...state,
@@ -210,7 +208,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
           completedLevels,
           levelScores,
           levelStars,
-          streak,
         },
       };
     }
@@ -252,13 +249,23 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         lastDailyCheck: new Date().toISOString().split('T')[0],
       };
 
-    case 'COMPLETE_DAILY':
+    case 'COMPLETE_DAILY': {
+      const today = new Date().toISOString().split('T')[0];
+      // Increment streak since they completed the daily challenge
+      const newStreak = state.player.streak + 1;
+      
       return {
         ...state,
         dailyChallenge: state.dailyChallenge
           ? { ...state.dailyChallenge, completed: true }
           : null,
+        player: {
+          ...state.player,
+          streak: newStreak,
+          lastDailyCompleteDate: today,
+        },
       };
+    }
 
     case 'SET_STORY_CHOICE': {
       const storyChoices = [...state.player.storyChoices];
@@ -346,6 +353,7 @@ interface GameContextType {
   syncToCloud: () => Promise<void>;
   loadFromCloud: () => Promise<boolean>;
   submitLeaderboard: () => Promise<void>;
+  fetchCloudLeaderboard: () => Promise<void>;
   cloudLeaderboard: LeaderboardEntry[];
   cloudLoading: boolean;
 }
@@ -358,7 +366,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const saved = localStorage.getItem('english_quest_save');
       if (saved) {
         const parsed = JSON.parse(saved);
-        return { ...initial, ...parsed };
+        // Always force the screen to 'title' on fresh load so users aren't dropped into random pages
+        return { ...initial, ...parsed, screen: 'title' };
       }
     } catch {
       // ignore
@@ -413,6 +422,28 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('popstate', handlePopState);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Daily Challenge Streak Checker (Resets if missed a day)
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0];
+    
+    if (state.player.lastDailyCompleteDate && state.player.lastDailyCompleteDate !== today) {
+      const lastDate = new Date(state.player.lastDailyCompleteDate);
+      const currDate = new Date(today);
+      const diffDays = Math.floor((currDate.getTime() - lastDate.getTime()) / (1000 * 3600 * 24));
+      
+      if (diffDays > 1 && state.player.streak > 0) {
+        // Missed a day of daily challenge, reset streak to 0
+        dispatch({ 
+          type: 'UPDATE_PLAYER', 
+          player: { streak: 0 } 
+        });
+      }
+    } else if (!state.player.lastDailyCompleteDate && state.player.streak > 0) {
+       // Legacy accounts migration: they have streak but no date tracking yet. 
+       // We don't reset it yet to be fair, they will get their date stamped next time they complete daily.
+    }
+  }, [state.player.lastDailyCompleteDate, state.player.streak]);
 
   const addScore = useCallback((score: number, xp: number) => {
     dispatch({ type: 'ADD_SCORE', score, xp });
@@ -493,6 +524,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       level_scores: state.player.levelScores,
       level_stars: state.player.levelStars,
       inventory: state.player.inventory,
+      last_daily_complete_date: state.player.lastDailyCompleteDate,
       updated_at: new Date().toISOString(),
     };
 
@@ -528,6 +560,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         storyChoices: d.story_choices ?? [],
         levelScores: d.level_scores ?? {},
         levelStars: d.level_stars ?? {},
+        lastDailyCompleteDate: d.last_daily_complete_date ?? undefined,
         inventory: d.inventory ?? { hints: 3, shields: 1, freezes: 1 },
       };
       dispatch({ type: 'UPDATE_PLAYER', player: cloudPlayer });
@@ -539,6 +572,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const submitLeaderboard = useCallback(async () => {
+    // Guard: only submit after cloud data has been loaded to avoid overwriting with stale state
+    if (!hasLoadedCloudSave.current) return;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user || state.player.score === 0) return;
 
@@ -548,7 +583,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       .eq('id', user.id)
       .single();
 
-    await supabase.from('leaderboard').upsert({
+    const { error } = await supabase.from('leaderboard').upsert({
       user_id: user.id,
       name: profile?.username ?? state.player.username,
       score: state.player.score,
@@ -556,6 +591,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       level: state.player.level,
       date: new Date().toISOString().split('T')[0],
     }, { onConflict: 'user_id' });
+
+    if (error) {
+      console.error('[Leaderboard] Failed to submit:', error.message);
+    }
   }, [state.player]);
 
   // Load cloud leaderboard
@@ -578,12 +617,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setCloudLoading(false);
   }, []);
 
-  // Subscribe to leaderboard screen
+  // Subscribe to leaderboard screen — submit own score then fetch
   useEffect(() => {
     if (state.screen === 'leaderboard') {
-      fetchCloudLeaderboard();
+      submitLeaderboard().then(() => fetchCloudLeaderboard());
     }
-  }, [state.screen, fetchCloudLeaderboard]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.screen]);
 
   // ── Persistence ───────────────────────────────────────────────
   useEffect(() => {
@@ -608,11 +648,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.player.completedLevels.length, state.player.achievements.length, state.player.level, state.screen, state.settings]);
 
-  // Submit leaderboard when score changes significantly
+  // Submit leaderboard when score changes — debounced 2s to avoid race conditions
   useEffect(() => {
-    if (state.player.score > 0) {
+    if (state.player.score <= 0) return;
+    const timer = setTimeout(() => {
       submitLeaderboard();
-    }
+    }, 2000);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.player.score]);
 
@@ -642,6 +684,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         syncToCloud,
         loadFromCloud,
         submitLeaderboard,
+        fetchCloudLeaderboard,
         cloudLeaderboard,
         cloudLoading,
         toggleMusic,

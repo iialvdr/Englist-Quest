@@ -65,10 +65,13 @@ export default function TitleScreen() {
     navigateTo('levelSelect');
   }, [loadGame, navigateTo]);
 
+  const today = new Date().toISOString().split('T')[0];
+  const dailyNotDone = state.player.lastDailyCompleteDate !== today;
+
   const menuItems = [
     { label: 'START NEW GAME', icon: Play, screen: 'intro' as const, primary: true },
     ...(hasSave ? [{ label: 'CONTINUE GAME', icon: Play, screen: 'levelSelect' as const, primary: false }] : []),
-    { label: 'DAILY CHALLENGE', icon: Sparkles, screen: 'dailyChallenge' as const, primary: false },
+    { label: 'DAILY CHALLENGE', icon: Sparkles, screen: 'dailyChallenge' as const, primary: false, badge: dailyNotDone },
     { label: 'ITEM SHOP', icon: ShoppingCart, screen: 'shop' as const, primary: false },
     { label: 'LEADERBOARD', icon: Trophy, screen: 'leaderboard' as const, primary: false },
     { label: 'ACHIEVEMENTS', icon: Sparkles, screen: 'achievements' as const, primary: false },
@@ -122,11 +125,11 @@ export default function TitleScreen() {
       </div>
 
       {/* Main Content */}
-      <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-4 w-full max-w-7xl mx-auto pb-24 md:pb-20 pt-8 md:pt-16">
+      <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-4 w-full max-w-7xl mx-auto pb-16 md:pb-20 pt-6 md:pt-16">
         
         {/* Title & Stats */}
         <motion.div
-          className="text-center mb-12 md:mb-16 w-full"
+          className="text-center mb-6 md:mb-16 w-full"
           initial={{ opacity: 0, y: -50 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, ease: 'easeOut' }}
@@ -150,14 +153,14 @@ export default function TitleScreen() {
               </div>
             </motion.div>
           )}
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white mb-2 tracking-tight leading-tight">
+          <h1 className="text-4xl md:text-7xl lg:text-8xl font-black text-white mb-2 tracking-tight leading-tight">
             <span className="text-glow-purple">REALM OF</span>{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00E5FF] to-[#9B4DCA] text-glow-cyan">
               ENGLISH
             </span>
           </h1>
           <motion.p
-            className="text-lg md:text-xl lg:text-2xl text-[#00E5FF] font-semibold tracking-widest mt-4"
+            className="text-sm md:text-xl lg:text-2xl text-[#00E5FF] font-semibold tracking-widest mt-2 md:mt-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5, duration: 0.8 }}
@@ -176,7 +179,7 @@ export default function TitleScreen() {
             <AnimatePresence>
               {showMenu && (
                 <motion.div
-                  className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full"
+                  className="grid grid-cols-2 gap-2 md:gap-4 w-full"
                   initial={{ opacity: 0, y: 30 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.5, duration: 0.5 }}
@@ -192,8 +195,8 @@ export default function TitleScreen() {
                           navigateTo(item.screen);
                         }
                       }}
-                      className={`flex items-center justify-center gap-3 px-6 py-4 rounded-2xl font-bold text-white transition-all duration-200 w-full ${item.primary
-                          ? 'bg-gradient-to-r from-[#00E5FF] to-[#00B8D4] border-2 border-[#00E5FF]/50 hover:shadow-[0_0_30px_rgba(0,229,255,0.5)] md:col-span-2'
+                      className={`flex items-center justify-center gap-1.5 md:gap-3 px-3 md:px-6 py-2.5 md:py-4 rounded-xl md:rounded-2xl font-bold text-xs md:text-sm text-white transition-all duration-200 w-full ${item.primary
+                          ? 'bg-gradient-to-r from-[#00E5FF] to-[#00B8D4] border-2 border-[#00E5FF]/50 hover:shadow-[0_0_30px_rgba(0,229,255,0.5)] col-span-2'
                           : 'bg-gradient-to-r from-[#9B4DCA]/80 to-[#7B3FA0]/80 border-2 border-[#9B4DCA]/40 hover:shadow-[0_0_20px_rgba(155,77,202,0.4)]'
                         }`}
                       whileHover={{ scale: 1.05, y: -2 }}
@@ -211,7 +214,15 @@ export default function TitleScreen() {
                       }}
                       transition={{ type: 'spring', stiffness: 400, damping: 25 }}
                     >
-                      <item.icon className="w-5 h-5" />
+                      <div className="relative flex items-center justify-center">
+                        <item.icon className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
+                        {item.badge && (
+                          <span className="absolute -top-1.5 -right-2 flex h-3 w-3">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500 border border-white/20"></span>
+                          </span>
+                        )}
+                      </div>
                       {item.label}
                     </motion.button>
                   ))}

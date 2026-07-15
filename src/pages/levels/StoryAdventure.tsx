@@ -295,10 +295,10 @@ export default function StoryAdventure() {
       </div>
 
       {/* Content Container */}
-      <div className="relative z-20 flex flex-col flex-1 w-full max-w-5xl mx-auto justify-end pb-4 md:pb-8 pointer-events-none">
+      <div className="relative z-20 flex flex-col flex-1 w-full max-w-5xl mx-auto justify-end pb-2 md:pb-8 pointer-events-none">
         
         {/* Character Portrait */}
-        <div className="flex-1 flex items-end justify-start px-4 md:px-16">
+        <div className="flex-1 flex items-end justify-start px-2 md:px-16">
           <AnimatePresence>
             {showCharacter && (
               <motion.div
@@ -313,13 +313,13 @@ export default function StoryAdventure() {
                   <img
                     src={characterImages[currentDialogue.speaker]}
                     alt={currentDialogue.speaker}
-                    className="w-40 md:w-56 h-auto drop-shadow-2xl relative z-10"
+                    className="w-24 md:w-56 h-auto drop-shadow-2xl relative z-10"
                     style={{ filter: `drop-shadow(0 0 20px ${speakerColor}40)` }}
                   />
                   <img 
                     src="/images/characters/cloud.png" 
                     alt="Cloud Base" 
-                    className="absolute -bottom-6 md:-bottom-8 w-48 md:w-72 opacity-90 drop-shadow-lg z-20 pointer-events-none"
+                    className="absolute -bottom-6 md:-bottom-8 w-32 md:w-72 opacity-90 drop-shadow-lg z-20 pointer-events-none"
                   />
                 </div>
               </motion.div>
@@ -328,7 +328,7 @@ export default function StoryAdventure() {
         </div>
 
         {/* Dialogue Box */}
-        <div className="relative z-30 w-full shrink-0 px-4 md:px-8 pointer-events-auto">
+        <div className="relative z-30 w-full shrink-0 px-2 md:px-8 pointer-events-auto">
           <motion.div
             className="dialogue-box max-w-4xl mx-auto"
             initial={{ y: 100, opacity: 0 }}
@@ -360,7 +360,7 @@ export default function StoryAdventure() {
             )}
 
             {/* Dialogue Text */}
-            <p className="text-white text-lg md:text-xl leading-relaxed min-h-[3rem]">
+            <p className="text-white text-base md:text-xl leading-relaxed min-h-[2.5rem]">
               {displayedText}
               {isTyping && <span className="inline-block w-0.5 h-5 bg-white ml-1 animate-typing-cursor" />}
             </p>

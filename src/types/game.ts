@@ -13,6 +13,7 @@ export interface PlayerData {
   storyChoices: number[];
   levelScores: Record<number, number>;
   levelStars: Record<number, number>;
+  lastDailyCompleteDate?: string;
   inventory: {
     hints: number;
     shields: number;

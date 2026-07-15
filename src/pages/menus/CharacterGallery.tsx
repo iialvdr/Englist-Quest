@@ -90,7 +90,7 @@ export default function CharacterGallery() {
 
       <div className="relative z-10 min-h-screen p-4 md:p-8 max-w-7xl mx-auto flex flex-col">
         {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
+        <div className="flex items-center gap-3 mb-4 md:mb-8">
           <button
             onClick={() => {
               playSound('click');
@@ -101,7 +101,7 @@ export default function CharacterGallery() {
             <ChevronLeft className="w-6 h-6" />
           </button>
           <div>
-            <h1 className="text-3xl font-black text-white">
+            <h1 className="text-2xl md:text-3xl font-black text-white">
               <span className="text-[#9B4DCA]">Character</span> Gallery
             </h1>
             <p className="text-white/50 text-sm">Meet the inhabitants of the Language World</p>
@@ -109,7 +109,7 @@ export default function CharacterGallery() {
         </div>
 
         {/* Character Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 w-full">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-6 w-full">
           {characters.map((character, index) => {
             const unlocked = isUnlocked(character.id);
 
@@ -124,7 +124,7 @@ export default function CharacterGallery() {
                     playSound('error');
                   }
                 }}
-                className={`glass-panel rounded-3xl p-4 text-center transition-all ${
+                className={`glass-panel rounded-2xl md:rounded-3xl p-3 md:p-4 text-center transition-all ${
                   unlocked ? 'hover:scale-105 cursor-pointer' : 'opacity-50 cursor-not-allowed'
                 }`}
                 style={{ borderColor: unlocked ? `${character.color}40` : 'transparent' }}
@@ -137,11 +137,11 @@ export default function CharacterGallery() {
                     <img
                       src={character.image}
                       alt={character.name}
-                      className="w-24 h-24 object-cover rounded-2xl mx-auto"
+                      className="w-16 h-16 md:w-24 md:h-24 object-cover rounded-xl md:rounded-2xl mx-auto"
                       style={{ border: `3px solid ${character.color}` }}
                     />
                   ) : (
-                    <div className="w-24 h-24 rounded-2xl mx-auto bg-white/5 flex items-center justify-center">
+                    <div className="w-16 h-16 md:w-24 md:h-24 rounded-xl md:rounded-2xl mx-auto bg-white/5 flex items-center justify-center">
                       <Lock className="w-10 h-10 text-white/20" />
                     </div>
                   )}
