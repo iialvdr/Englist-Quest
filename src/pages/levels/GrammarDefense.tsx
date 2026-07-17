@@ -1,11 +1,184 @@
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Heart, Swords, Shield, Zap, Star, RotateCcw, ArrowRight } from 'lucide-react';
+import { ChevronLeft, Heart, Swords, Shield, Zap, Star, RotateCcw, ArrowRight, BookOpen, X, Trophy } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';
 import { grammarQuestions } from '@/data/grammar';
 import { shuffleArray } from '@/utils/shuffle';
+
+// ─── Tutorial Steps ────────────────────────────────────────
+const getTutorialSteps = (difficulty: 'easy' | 'medium' | 'hard') => {
+  const enemyDamage = difficulty === 'easy' ? 10 : difficulty === 'hard' ? 25 : 15;
+  const playerDamage = difficulty === 'easy' ? 25 : difficulty === 'hard' ? 15 : 20;
+
+  return [
+    {
+      id: 0,
+      title: '⚔️ Welcome to Grammar Defense!',
+      description:
+        'Prepare for battle! You must defeat the Grammar Monster by answering English grammar questions correctly.',
+      highlight: 'none',
+      charText: "Hello there! I'm Gram. Let's defeat that monster together! 🛡️",
+    },
+    {
+      id: 1,
+      title: '🗡️ Attacking the Monster',
+      description:
+        `Every correct answer deals ${playerDamage} base damage to the monster. Read carefully and choose the best option!`,
+      highlight: 'combat',
+      charText: 'Aim for the right answer to strike a blow! 💥',
+    },
+    {
+      id: 2,
+      title: '⚡ Build Your Combo',
+      description:
+        'Answer multiple questions correctly in a row to build up your COMBO. High combos deal extra bonus damage!',
+      highlight: 'combo',
+      charText: 'Keep the streak going for massive damage! ⚡',
+    },
+    {
+      id: 3,
+      title: '🛡️ Using Shields',
+      description:
+        `Wrong answers will break your combo and you will take ${enemyDamage} damage! Use a Shield before answering if you are unsure.`,
+      highlight: 'shield',
+      charText: 'Protect yourself with a shield if the question is too hard! 🛡️',
+    },
+    {
+      id: 4,
+      title: '❤️ Watch Your HP',
+      description:
+        'If your HP reaches 0, you lose the battle. Defeat the monster before your health runs out. Good luck!',
+      highlight: 'hp',
+      charText: 'Stay strong and grammatical! You can do this! 🏆',
+    },
+  ];
+};
+
+// ─── Tutorial Component ─────────────────────────────────────
+function GrammarTutorial({ onClose, difficulty }: { onClose: () => void, difficulty: 'easy' | 'medium' | 'hard' }) {
+  const steps = getTutorialSteps(difficulty);
+  const [step, setStep] = useState(0);
+  const current = steps[step];
+  const isLast = step === steps.length - 1;
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      {/* Dark overlay */}
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+
+      {/* Tutorial Card */}
+      <motion.div
+        key={step}
+        className="relative z-10 w-full max-w-lg mx-4 rounded-3xl bg-gradient-to-br from-[#1e1030] via-[#2B203C] to-[#1a0f28] border border-white/10 shadow-2xl overflow-hidden"
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+      >
+        {/* Decorative top bar */}
+        <div className="h-1 w-full bg-gradient-to-r from-[#4488FF] via-[#9B4DCA] to-[#FF00FF]" />
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 pt-4 pb-2">
+          {/* Step indicator */}
+          <div className="flex gap-1.5">
+            {steps.map((_, i) => (
+              <div
+                key={i}
+                className={`rounded-full transition-all duration-300 ${
+                  i === step
+                    ? 'w-6 h-2 bg-[#4488FF]'
+                    : i < step
+                    ? 'w-2 h-2 bg-[#9B4DCA]'
+                    : 'w-2 h-2 bg-white/20'
+                }`}
+              />
+            ))}
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Gram Character + Speech */}
+        <div className="flex items-start gap-3 px-5 pb-3">
+          <motion.img
+            src="/images/characters/gram-normal.png"
+            alt="Gram"
+            className="w-14 h-14 rounded-full object-cover border-2 border-[#4488FF] flex-shrink-0"
+            animate={{ scale: [1, 1.05, 1] }}
+            transition={{ repeat: Infinity, duration: 2.5 }}
+          />
+          <div className="bg-white/10 rounded-2xl rounded-tl-none px-4 py-2.5 flex-1 border border-[#4488FF]/30">
+            <p className="text-white/90 text-sm leading-relaxed">{current.charText}</p>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="px-5 pb-4">
+          <h2 className="text-lg font-bold text-white mb-2">{current.title}</h2>
+          
+          {current.highlight === 'shield' && (
+             <div className="mb-3 flex justify-center">
+               <div className="p-3 rounded-xl bg-blue-500/30 border border-blue-500 text-blue-400 flex items-center gap-2">
+                 <Shield className="w-6 h-6" />
+                 <span className="font-bold">Active Shield</span>
+               </div>
+             </div>
+          )}
+
+          {current.highlight === 'combo' && (
+             <div className="mb-3 flex justify-center items-center gap-2">
+               <Zap className="w-8 h-8 text-[#FFE082]" />
+               <span className="text-[#FFE082] font-black text-2xl">x5 COMBO!</span>
+             </div>
+          )}
+
+          <p className="text-white/70 text-sm leading-relaxed whitespace-pre-line">
+            {current.description}
+          </p>
+        </div>
+
+        {/* Actions */}
+        <div className="flex gap-3 px-5 pb-6 pt-1">
+          {step > 0 && (
+            <button
+              onClick={() => setStep((s) => s - 1)}
+              className="px-4 py-3 rounded-xl bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-all text-sm font-medium"
+            >
+              ← Back
+            </button>
+          )}
+          <button
+            onClick={() => (isLast ? onClose() : setStep((s) => s + 1))}
+            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#4488FF] to-[#9B4DCA] text-white font-bold hover:opacity-90 hover:shadow-lg hover:shadow-blue-500/30 transition-all text-sm flex items-center justify-center gap-2"
+          >
+            {isLast ? (
+              <>
+                <Swords className="w-4 h-4" />
+                Start Battle!
+              </>
+            ) : (
+              <>
+                Next →
+              </>
+            )}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
 
 interface DamageNumber {
   id: number;
@@ -20,8 +193,9 @@ export default function GrammarDefense() {
   const { playSound } = useSoundManager();
   const [questions, setQuestions] = useState(shuffleArray(grammarQuestions).slice(0, 10));
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const maxEnemyHp = state.settings.difficulty === 'easy' ? 100 : state.settings.difficulty === 'hard' ? 200 : 150;
   const [playerHp, setPlayerHp] = useState(100);
-  const [enemyHp, setEnemyHp] = useState(100);
+  const [enemyHp, setEnemyHp] = useState(maxEnemyHp);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [totalScore, setTotalScore] = useState(0);
@@ -36,6 +210,14 @@ export default function GrammarDefense() {
   const [showSlash, setShowSlash] = useState(false);
   const [showLevelComplete, setShowLevelComplete] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
+  const [showTutorial, setShowTutorial] = useState(() => {
+    return !localStorage.getItem('grammarDefenseTutorialSeen');
+  });
+
+  const closeTutorial = useCallback(() => {
+    localStorage.setItem('grammarDefenseTutorialSeen', 'true');
+    setShowTutorial(false);
+  }, []);
 
   const currentQuestion = questions[currentQuestionIndex];
   const enemyName = 'Grammar Monster';
@@ -293,10 +475,10 @@ export default function GrammarDefense() {
                 <div className="health-bar-container">
                   <motion.div
                     className="health-bar-fill"
-                    animate={{ width: `${enemyHp}%` }}
+                    animate={{ width: `${(enemyHp / maxEnemyHp) * 100}%` }}
                   />
                 </div>
-                <p className="text-white/60 text-xs text-center mt-1">{enemyHp}/100</p>
+                <p className="text-white/60 text-xs text-center mt-1">{enemyHp}/{maxEnemyHp}</p>
               </div>
             </motion.div>
           </div>
@@ -401,6 +583,26 @@ export default function GrammarDefense() {
         </div>
       </div>
 
+      {/* Tutorial Overlay */}
+      <AnimatePresence>
+        {showTutorial && (
+          <GrammarTutorial onClose={closeTutorial} difficulty={state.settings.difficulty} />
+        )}
+      </AnimatePresence>
+
+      {/* Tutorial Re-open Button (when not in tutorial) */}
+      {!showTutorial && (
+        <motion.button
+          onClick={() => setShowTutorial(true)}
+          className="fixed bottom-4 right-4 z-40 p-3 rounded-full bg-gradient-to-br from-[#4488FF] to-[#9B4DCA] text-white shadow-lg shadow-blue-500/30 hover:scale-110 transition-transform"
+          title="View Tutorial"
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <BookOpen className="w-5 h-5" />
+        </motion.button>
+      )}
+
       {/* Level Complete Modal */}
       <AnimatePresence>
         {showLevelComplete && (
@@ -453,7 +655,7 @@ export default function GrammarDefense() {
                     setQuestions(shuffleArray(grammarQuestions).slice(0, 10));
                     setCurrentQuestionIndex(0);
                     setPlayerHp(100);
-                    setEnemyHp(100);
+                    setEnemyHp(maxEnemyHp);
                     setCombo(0);
                     setMaxCombo(0);
                     setTotalScore(0);

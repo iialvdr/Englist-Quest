@@ -1,11 +1,103 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Swords, Zap, RotateCcw, Crown, Skull, ChevronLeft, Trophy } from 'lucide-react';
+import { Swords, Zap, RotateCcw, Crown, Skull, ChevronLeft, Trophy, BookOpen, X } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';
 import { vocabularyWords } from '@/data/vocabulary';
 import { grammarQuestions } from '@/data/grammar';
+
+// ─── Tutorial Steps ────────────────────────────────────────
+const getTutorialSteps = () => {
+  return [
+    {
+      id: 0,
+      title: '⚔️ Final Boss: Shadow Error',
+      description: 'The time has come! You must use everything you have learned to defeat the Shadow Error.',
+      charText: "This is it! Use all your language skills to defeat it! 🛡️",
+    },
+    {
+      id: 1,
+      title: '🔄 Four Phases',
+      description: 'The boss battle has four phases: Vocabulary, Grammar, Conversation, and Reading. You must survive them all!',
+      charText: 'Each phase tests a different skill. Stay focused! 🧠',
+    },
+    {
+      id: 2,
+      title: '⏱️ Timer and Combos',
+      description: 'Answer correctly before the timer runs out to deal damage. Chain correct answers together for a Combo bonus!',
+      charText: 'Watch the timer bar! If it runs out, the Shadow Error will attack! ⚡',
+    },
+    {
+      id: 3,
+      title: '❤️ Health and Survival',
+      description: 'Wrong answers or timeouts will cause you to take damage. If your health reaches zero, you lose!',
+      charText: 'We believe in you! Defeat the Shadow Error and save the Language World! 🌟',
+    }
+  ];
+};
+
+// ─── Tutorial Component ─────────────────────────────────────
+function BossTutorial({ onClose }: { onClose: () => void }) {
+  const steps = getTutorialSteps();
+  const [step, setStep] = useState(0);
+  const current = steps[step];
+  const isLast = step === steps.length - 1;
+
+  return (
+    <motion.div className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="absolute inset-0 bg-black/85 backdrop-blur-sm" />
+      <motion.div key={step}
+        className="relative z-10 w-full max-w-lg mx-4 rounded-3xl bg-gradient-to-br from-[#1a0f28] via-[#2B203C] to-[#1e1030] border border-red-500/30 shadow-2xl overflow-hidden"
+        initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}>
+        
+        <div className="h-1 w-full bg-gradient-to-r from-[#FF00FF] via-[#FF0000] to-[#FF00FF]" />
+        
+        <div className="flex items-center justify-between px-5 pt-4 pb-2">
+          <div className="flex gap-1.5">
+            {steps.map((_, i) => (
+              <div key={i} className={`rounded-full transition-all duration-300 ${i === step ? 'w-6 h-2 bg-[#FF00FF]' : i < step ? 'w-2 h-2 bg-[#FF00FF]/40' : 'w-2 h-2 bg-white/20'}`} />
+            ))}
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex items-start gap-3 px-5 pb-3">
+          <motion.img src="/images/characters/lexi-normal.png" alt="Lexi"
+            className="w-14 h-14 rounded-full object-cover border-2 border-[#FF00FF] flex-shrink-0 bg-[#2B203C]"
+            animate={{ scale: [1, 1.05, 1] }} transition={{ repeat: Infinity, duration: 2.5 }} />
+          <div className="bg-white/10 rounded-2xl rounded-tl-none px-4 py-2.5 flex-1 border border-[#FF00FF]/30">
+            <p className="text-white/90 text-sm leading-relaxed">{current.charText}</p>
+          </div>
+        </div>
+
+        <div className="px-5 pb-4">
+          <h2 className="text-lg font-bold text-white mb-2">{current.title}</h2>
+          <p className="text-white/70 text-sm leading-relaxed whitespace-pre-line">
+            {current.description}
+          </p>
+        </div>
+
+        <div className="flex gap-3 px-5 pb-6 pt-1">
+          {step > 0 && (
+            <button onClick={() => setStep(s => s - 1)}
+              className="px-4 py-3 rounded-xl bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-all text-sm font-medium">
+              ← Back
+            </button>
+          )}
+          <button onClick={() => isLast ? onClose() : setStep(s => s + 1)}
+            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#FF00FF] to-[#FF0000] text-white font-bold hover:opacity-90 hover:shadow-[0_0_15px_rgba(255,0,255,0.5)] transition-all text-sm flex items-center justify-center gap-2">
+            {isLast ? 'FIGHT!' : 'Next →'}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
 
 type BossPhase = 'vocabulary' | 'grammar' | 'conversation' | 'reading' | 'defeated';
 
@@ -31,6 +123,15 @@ export default function FinalBoss() {
   const [showSlash, setShowSlash] = useState(false);
   const [showFlash, setShowFlash] = useState(false);
   const [showPhaseTransition, setShowPhaseTransition] = useState(false);
+
+  const [showTutorial, setShowTutorial] = useState(() => {
+    return !localStorage.getItem('bossTutorialSeen');
+  });
+
+  const closeTutorial = useCallback(() => {
+    localStorage.setItem('bossTutorialSeen', 'true');
+    setShowTutorial(false);
+  }, []);
 
   // Timer State
   const timePerQuestion = useMemo(() => {
@@ -275,7 +376,7 @@ export default function FinalBoss() {
   }, [dealDamageToPlayer, gameStatus, initConversationPhase, initGrammarPhase, initReadingPhase, initVocabularyPhase, phase]);
 
   useEffect(() => {
-    if (!timerActive || gameStatus !== 'playing' || showPhaseTransition) return;
+    if (!timerActive || gameStatus !== 'playing' || showPhaseTransition || showTutorial) return;
 
     const timer = setInterval(() => {
       setTimeLeft(prev => {
@@ -289,7 +390,7 @@ export default function FinalBoss() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [timerActive, gameStatus, showPhaseTransition, handleTimeout]);
+  }, [timerActive, gameStatus, showPhaseTransition, showTutorial, handleTimeout]);
 
   // Vocabulary Phase Handler
   const handleVocabSubmit = () => {
@@ -687,7 +788,7 @@ export default function FinalBoss() {
         </AnimatePresence>
 
         {/* Game Content */}
-        {gameStatus === 'playing' && !showPhaseTransition && phase !== 'defeated' && (
+        {gameStatus === 'playing' && !showPhaseTransition && phase !== 'defeated' && !showTutorial && (
           <div className="w-full max-w-xl mx-auto glass-panel rounded-3xl p-4 md:p-8 relative z-20 pointer-events-auto mb-4 md:my-auto">
             {/* Vocabulary Phase */}
             {phase === 'vocabulary' && (
@@ -831,6 +932,26 @@ export default function FinalBoss() {
               </div>
             </div>
           </motion.div>
+        )}
+
+        {/* Tutorial Overlay */}
+        <AnimatePresence>
+          {showTutorial && (
+            <BossTutorial onClose={closeTutorial} />
+          )}
+        </AnimatePresence>
+
+        {/* Tutorial Re-open Button */}
+        {!showTutorial && (
+          <motion.button
+            onClick={() => setShowTutorial(true)}
+            className="fixed bottom-4 right-4 z-40 p-3 rounded-full bg-gradient-to-br from-[#FF00FF] to-[#FF0000] text-white shadow-lg shadow-[#FF00FF]/30 hover:scale-110 transition-transform"
+            title="View Tutorial"
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <BookOpen className="w-5 h-5" />
+          </motion.button>
         )}
       </div>
     </div>

@@ -3,6 +3,7 @@ import React, { createContext, useContext, useReducer, useCallback, useEffect, u
 import type { PlayerData, GameSettings, GameScreen, LeaderboardEntry, DailyChallenge, Achievement } from '@/types/game';
 import { allAchievements } from '@/data/achievements';
 import { supabase } from '@/lib/supabase';
+import { xpToLevel } from '@/utils/leveling';
 
 interface GameState {
   screen: GameScreen;
@@ -83,15 +84,6 @@ const defaultState: GameState = {
   soundEnabled: true,
   musicEnabled: true,
 };
-
-function xpToLevel(xp: number): number {
-  if (xp >= 2000) return 6;
-  if (xp >= 1000) return 5;
-  if (xp >= 500) return 4;
-  if (xp >= 250) return 3;
-  if (xp >= 100) return 2;
-  return 1;
-}
 
 function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
@@ -360,6 +352,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const saved = localStorage.getItem('english_quest_save');
       if (saved) {
         const parsed = JSON.parse(saved);
+        if (parsed.player) {
+          parsed.player.level = xpToLevel(parsed.player.xp || 0);
+        }
         // Always force the screen to 'title' on fresh load so users aren't dropped into random pages
         return { ...initial, ...parsed, screen: 'title' };
       }
@@ -542,7 +537,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const cloudPlayer = {
         username: profileRes.data?.username ?? 'Traveler',
         xp: d.xp ?? 0,
-        level: d.level ?? 1,
+        level: xpToLevel(d.xp ?? 0),
         score: d.score ?? 0,
         coins: d.coins ?? 0,
         lives: d.lives ?? 3,

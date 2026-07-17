@@ -1,11 +1,115 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Star, RotateCcw, ArrowRight, MessageCircle, Coins } from 'lucide-react';
+import { ChevronLeft, Star, RotateCcw, ArrowRight, MessageCircle, Coins, BookOpen, X } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';
 import { fullConversationScenarios } from '@/data/conversations';
 import { shuffleArray } from '@/utils/shuffle';
+
+// ─── Tutorial Steps ────────────────────────────────────────
+const getTutorialSteps = (difficulty: 'easy' | 'medium' | 'hard', targetScore: number) => {
+  return [
+    {
+      id: 0,
+      title: '👋 Welcome to Chat Sim!',
+      description: 'I am Echo, your conversation partner. We will practice real-life English conversations together.',
+      highlight: 'none',
+      charText: "Hi! Ready to chat? I'll guide you through different scenarios! 🗣️",
+    },
+    {
+      id: 1,
+      title: '📖 Scenarios & Turns',
+      description: 'You will face 3 different scenarios. In each scenario, we will take turns speaking back and forth.',
+      highlight: 'progress',
+      charText: 'Pay attention to the context of where we are and what we are talking about! 🏢',
+    },
+    {
+      id: 2,
+      title: '💬 Making Choices',
+      description: 'When it is your turn, pick the most appropriate and polite response from the options provided. Better responses earn more points!',
+      highlight: 'choices',
+      charText: 'Think about politeness, relevance, and natural English flow! ✨',
+    },
+    {
+      id: 3,
+      title: '🎯 Scoring & Goals',
+      description: `Your goal is to reach ${targetScore} points.${difficulty === 'hard' ? ' Since you are on HARD mode, feedback points on your messages will be hidden!' : ' You will see immediate feedback on whether your choice was Excellent, Good, or Poor.'}`,
+      highlight: 'score',
+      charText: 'Good luck! Try to choose the most natural and polite responses! 🏆',
+    }
+  ];
+};
+
+// ─── Tutorial Component ─────────────────────────────────────
+function ConversationTutorial({ onClose, difficulty, targetScore }: { onClose: () => void, difficulty: 'easy' | 'medium' | 'hard', targetScore: number }) {
+  const steps = getTutorialSteps(difficulty, targetScore);
+  const [step, setStep] = useState(0);
+  const current = steps[step];
+  const isLast = step === steps.length - 1;
+
+  return (
+    <motion.div className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+      <motion.div key={step}
+        className="relative z-10 w-full max-w-lg mx-4 rounded-3xl bg-gradient-to-br from-[#1e1030] via-[#2B203C] to-[#1a0f28] border border-white/10 shadow-2xl overflow-hidden"
+        initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}>
+        
+        <div className="h-1 w-full bg-gradient-to-r from-[#00E5FF] via-[#9B4DCA] to-[#FFE082]" />
+        
+        <div className="flex items-center justify-between px-5 pt-4 pb-2">
+          <div className="flex gap-1.5">
+            {steps.map((_, i) => (
+              <div key={i} className={`rounded-full transition-all duration-300 ${i === step ? 'w-6 h-2 bg-[#00E5FF]' : i < step ? 'w-2 h-2 bg-[#9B4DCA]' : 'w-2 h-2 bg-white/20'}`} />
+            ))}
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex items-start gap-3 px-5 pb-3">
+          <motion.img src="/images/characters/echo-normal.png" alt="Echo"
+            className="w-14 h-14 rounded-full object-cover border-2 border-[#00E5FF] flex-shrink-0 bg-[#2B203C]"
+            animate={{ scale: [1, 1.05, 1] }} transition={{ repeat: Infinity, duration: 2.5 }} />
+          <div className="bg-white/10 rounded-2xl rounded-tl-none px-4 py-2.5 flex-1 border border-[#00E5FF]/30">
+            <p className="text-white/90 text-sm leading-relaxed">{current.charText}</p>
+          </div>
+        </div>
+
+        <div className="px-5 pb-4">
+          <h2 className="text-lg font-bold text-white mb-2">{current.title}</h2>
+          
+          {current.highlight === 'score' && (
+             <div className="mb-3 flex justify-center items-center gap-2">
+               <Star className="w-8 h-8 text-[#FFE082]" />
+               <span className="text-[#FFE082] font-black text-2xl">Target: {targetScore}</span>
+             </div>
+          )}
+
+          <p className="text-white/70 text-sm leading-relaxed whitespace-pre-line">
+            {current.description}
+          </p>
+        </div>
+
+        <div className="flex gap-3 px-5 pb-6 pt-1">
+          {step > 0 && (
+            <button onClick={() => setStep(s => s - 1)}
+              className="px-4 py-3 rounded-xl bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-all text-sm font-medium">
+              ← Back
+            </button>
+          )}
+          <button onClick={() => isLast ? onClose() : setStep(s => s + 1)}
+            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] to-[#00B8D4] text-white font-bold hover:opacity-90 hover:shadow-lg transition-all text-sm flex items-center justify-center gap-2">
+            {isLast ? 'Start Chatting!' : 'Next →'}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
 
 interface ChatMessage {
   id: number;
@@ -40,15 +144,26 @@ export default function ConversationSimulator() {
   const isHandlingChoice = useRef(false);
   const lastSentTurn = useRef(''); // guard: prevent double-firing in React Strict Mode
 
+  const [showTutorial, setShowTutorial] = useState(() => {
+    return !localStorage.getItem('conversationTutorialSeen');
+  });
+
+  const closeTutorial = useCallback(() => {
+    localStorage.setItem('conversationTutorialSeen', 'true');
+    setShowTutorial(false);
+  }, []);
+
   const currentScenario = scenarios[currentScenarioIndex];
   const currentTurn = currentScenario?.turns[currentTurnIndex];
 
   // Target score depends on difficulty
-  // Max possible score is 180 (3 scenarios * 3 turns * 20 points)
-  const targetScore = state.settings.difficulty === 'hard' ? 400 : state.settings.difficulty === 'medium' ? 300 : 200;
+  // Max possible score is 900 (3 scenarios * 3 turns * 100 max points per turn)
+  const targetScore = state.settings.difficulty === 'hard' ? 750 : state.settings.difficulty === 'medium' ? 600 : 450;
 
   // When scenario/turn changes, send the NPC opener (guarded against double-fire)
   useEffect(() => {
+    if (showTutorial) return;
+
     const key = `${currentScenarioIndex}-${currentTurnIndex}`;
     if (currentTurn && lastSentTurn.current !== key) {
       lastSentTurn.current = key;
@@ -61,7 +176,7 @@ export default function ConversationSimulator() {
       sendNpcMessage(currentTurn.npcMessage);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentScenarioIndex, currentTurnIndex]);
+  }, [currentScenarioIndex, currentTurnIndex, showTutorial]);
 
   const sendNpcMessage = (text: string) => {
     setShowChoices(false);
@@ -129,7 +244,7 @@ export default function ConversationSimulator() {
     const choice = currentTurn.playerChoices[choiceIndex];
     if (!choice) return;
 
-    if (choice.score >= 15) playSound('success');
+    if (choice.score >= 20) playSound('success');
     else if (choice.score <= 5) playSound('error');
     else playSound('click');
 
@@ -173,7 +288,7 @@ export default function ConversationSimulator() {
     const isPassed = totalScore >= targetScore;
     if (isPassed) {
       const xpEarned = totalScore * 3;
-      const stars = totalScore >= 750 ? 3 : totalScore >= 500 ? 2 : 1;
+      const stars = totalScore >= targetScore + 150 ? 3 : totalScore >= targetScore + 75 ? 2 : 1;
       completeLevel(3, totalScore, stars);
       addScore(totalScore, xpEarned);
       unlockAchievement('conversation_expert');
@@ -184,9 +299,6 @@ export default function ConversationSimulator() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, typingText]);
-
-  const totalTurns = scenarios.reduce((a, s) => a + s.turns.length, 0);
-  const completedTurns = scenarios.slice(0, currentScenarioIndex).reduce((a, s) => a + s.turns.length, 0) + currentTurnIndex;
 
   return (
     <div className="relative min-h-[100dvh] bg-[#2B203C] overflow-hidden flex flex-col">
@@ -270,7 +382,7 @@ export default function ConversationSimulator() {
                 </div>
                 <div className="w-full bg-white/10 rounded-full h-2 mt-2">
                   <div className="h-2 rounded-full bg-gradient-to-r from-[#00E5FF] to-[#9B4DCA] transition-all duration-700"
-                    style={{ width: `${Math.min((completedTurns / totalTurns) * 100, 100)}%` }} />
+                    style={{ width: `${Math.min((totalScore / targetScore) * 100, 100)}%` }} />
                 </div>
               </div>
             </div>
@@ -311,9 +423,9 @@ export default function ConversationSimulator() {
                         </div>
                         {msg.score !== undefined && state.settings.difficulty !== 'hard' && (
                           <p className={`text-xs mt-1 font-bold flex items-center gap-1 ${msg.sender === 'player' ? 'justify-end' : ''} ${
-                            msg.score >= 15 ? 'text-green-400' : msg.score > 5 ? 'text-[#FFE082]' : 'text-red-400'
+                            msg.score >= 100 ? 'text-green-400' : msg.score > 25 ? 'text-[#FFE082]' : 'text-red-400'
                           }`}>
-                            {msg.score >= 15 ? '⭐ Excellent! ' : msg.score <= 5 ? '❌ ' : '✓ '}
+                            {msg.score >= 100 ? '⭐ Excellent! ' : msg.score <= 25 ? '❌ Poor ' : '✓ Good '}
                             +{msg.score} pts
                           </p>
                         )}
@@ -361,6 +473,26 @@ export default function ConversationSimulator() {
           </div>
         </div>
       </div>
+
+      {/* Tutorial Overlay */}
+      <AnimatePresence>
+        {showTutorial && (
+          <ConversationTutorial onClose={closeTutorial} difficulty={state.settings.difficulty} targetScore={targetScore} />
+        )}
+      </AnimatePresence>
+
+      {/* Tutorial Re-open Button */}
+      {!showTutorial && (
+        <motion.button
+          onClick={() => setShowTutorial(true)}
+          className="fixed bottom-4 right-4 z-40 p-3 rounded-full bg-gradient-to-br from-[#00E5FF] to-[#00B8D4] text-white shadow-lg shadow-blue-500/30 hover:scale-110 transition-transform"
+          title="View Tutorial"
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <BookOpen className="w-5 h-5" />
+        </motion.button>
+      )}
 
       {/* Level Complete Modal */}
       <AnimatePresence>

@@ -1,11 +1,217 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Heart, Lightbulb, RotateCcw, Trophy, ArrowRight } from 'lucide-react';
+import { ChevronLeft, Heart, Lightbulb, RotateCcw, Trophy, ArrowRight, BookOpen, X } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';
 import { getRandomWords } from '@/data/vocabulary';
 import type { VocabularyWord } from '@/types/game';
+
+// ─── Tutorial Steps ────────────────────────────────────────
+const getTutorialSteps = (difficulty: 'easy' | 'medium' | 'hard') => {
+  const wordLength = difficulty === 'easy' ? 4 : difficulty === 'hard' ? 6 : 5;
+  return [
+    {
+      id: 0,
+      title: '🎮 Welcome to Vocabulary Gate!',
+      description:
+        `Here you will guess the hidden English word — just like Wordle! You have 5 words to solve. Let's learn how!`,
+      highlight: 'none',
+      vocaExpression: 'excited',
+      vocaText: "Hi! I'm Voca, your guide. Let me show you how to play! 🌟",
+    },
+    {
+      id: 1,
+      title: '🔤 Word Grid',
+      description:
+        `You have 6 rows to guess a ${wordLength}-letter word. Type letters into the boxes and press ENTER to check your guess!`,
+      highlight: 'grid',
+      vocaExpression: 'normal',
+      vocaText: 'Each row is one guess. You have 6 chances per word!',
+    },
+    {
+      id: 2,
+      title: '🎨 Color Meanings',
+      description:
+        'After guessing, the tiles will change color:\n🟩 Green = Correct letter & correct spot\n🟨 Yellow = Correct letter but wrong spot\n⬛ Gray = Letter is not in the word',
+      highlight: 'colors',
+      vocaExpression: 'happy',
+      vocaText: 'Pay close attention to the colors! This is the key to winning! 🎨',
+    },
+    {
+      id: 3,
+      title: '💡 Using Hints',
+      description:
+        'Stuck? Press the Hint button to get a clue about the word. Be careful, your hints are limited!',
+      highlight: 'hint',
+      vocaExpression: 'normal',
+      vocaText: 'Hints can be bought in the shop. Use them wisely! 💡',
+    },
+    {
+      id: 4,
+      title: '⌨️ Virtual Keyboard',
+      description:
+        'Use the virtual keyboard below or your physical keyboard. Used letters will change color based on your guesses.',
+      highlight: 'keyboard',
+      vocaExpression: 'excited',
+      vocaText: 'Ready? Have fun playing! Aim for the highest score! 🏆',
+    },
+  ];
+};
+
+// ─── Tutorial Component ─────────────────────────────────────
+function VocabularyTutorial({ onClose, difficulty }: { onClose: () => void, difficulty: 'easy' | 'medium' | 'hard' }) {
+  const steps = getTutorialSteps(difficulty);
+  const [step, setStep] = useState(0);
+  const current = steps[step];
+  const isLast = step === steps.length - 1;
+
+  const colorDemoTiles = [
+    { letter: 'B', status: 'correct' },
+    { letter: 'E', status: 'absent' },
+    { letter: 'A', status: 'present' },
+    { letter: 'R', status: 'absent' },
+  ];
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      {/* Dark overlay */}
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+
+      {/* Tutorial Card */}
+      <motion.div
+        key={step}
+        className="relative z-10 w-full max-w-lg mx-4 rounded-3xl bg-gradient-to-br from-[#1e1030] via-[#2B203C] to-[#1a0f28] border border-white/10 shadow-2xl overflow-hidden"
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+      >
+        {/* Decorative top bar */}
+        <div className="h-1 w-full bg-gradient-to-r from-[#9B4DCA] via-[#FF69B4] to-[#FFE082]" />
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 pt-4 pb-2">
+          {/* Step indicator */}
+          <div className="flex gap-1.5">
+            {steps.map((_, i) => (
+              <div
+                key={i}
+                className={`rounded-full transition-all duration-300 ${
+                  i === step
+                    ? 'w-6 h-2 bg-[#FF69B4]'
+                    : i < step
+                    ? 'w-2 h-2 bg-[#9B4DCA]'
+                    : 'w-2 h-2 bg-white/20'
+                }`}
+              />
+            ))}
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Voca Character + Speech */}
+        <div className="flex items-start gap-3 px-5 pb-3">
+          <motion.img
+            src="/images/characters/voca-normal.png"
+            alt="Voca"
+            className="w-14 h-14 rounded-full object-cover border-2 border-[#FF69B4] flex-shrink-0"
+            animate={{ scale: [1, 1.05, 1] }}
+            transition={{ repeat: Infinity, duration: 2.5 }}
+          />
+          <div className="bg-white/10 rounded-2xl rounded-tl-none px-4 py-2.5 flex-1">
+            <p className="text-white/90 text-sm leading-relaxed">{current.vocaText}</p>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="px-5 pb-2">
+          <h2 className="text-lg font-bold text-white mb-2">{current.title}</h2>
+
+          {/* Color demo for step 2 */}
+          {current.highlight === 'colors' ? (
+            <div className="mb-3">
+              <div className="flex gap-2 justify-center mb-3">
+                {colorDemoTiles.map((tile, i) => (
+                  <motion.div
+                    key={i}
+                    className={`w-12 h-12 flex items-center justify-center rounded-lg font-bold text-white text-lg ${
+                      tile.status === 'correct'
+                        ? 'bg-green-600'
+                        : tile.status === 'present'
+                        ? 'bg-yellow-500'
+                        : 'bg-[#616161]'
+                    }`}
+                    initial={{ rotateX: -90, opacity: 0 }}
+                    animate={{ rotateX: 0, opacity: 1 }}
+                    transition={{ delay: i * 0.15, duration: 0.4 }}
+                  >
+                    {tile.letter}
+                  </motion.div>
+                ))}
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-green-600 flex-shrink-0" />
+                  <p className="text-white/80 text-sm"><b>Correct</b> letter in the <b>right spot</b></p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-yellow-500 flex-shrink-0" />
+                  <p className="text-white/80 text-sm"><b>Correct</b> letter but in the <b>wrong spot</b></p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-[#616161] flex-shrink-0" />
+                  <p className="text-white/80 text-sm">Letter is <b>not in</b> the word</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="text-white/70 text-sm leading-relaxed whitespace-pre-line mb-3">
+              {current.description}
+            </p>
+          )}
+        </div>
+
+        {/* Actions */}
+        <div className="flex gap-3 px-5 pb-6 pt-1">
+          {step > 0 && (
+            <button
+              onClick={() => setStep((s) => s - 1)}
+              className="px-4 py-3 rounded-xl bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-all text-sm font-medium"
+            >
+              ← Back
+            </button>
+          )}
+          <button
+            onClick={() => (isLast ? onClose() : setStep((s) => s + 1))}
+            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#9B4DCA] to-[#FF69B4] text-white font-bold hover:opacity-90 hover:shadow-lg hover:shadow-purple-500/30 transition-all text-sm flex items-center justify-center gap-2"
+          >
+            {isLast ? (
+              <>
+                <Trophy className="w-4 h-4" />
+                Start Playing!
+              </>
+            ) : (
+              <>
+                Next →
+              </>
+            )}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
 
 const KEYBOARD_ROWS = [
   ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -41,6 +247,14 @@ export default function VocabularyGate() {
   const [flippingTiles, setFlippingTiles] = useState<number[]>([]);
   const [wordsSolved, setWordsSolved] = useState(0);
   const [showLevelComplete, setShowLevelComplete] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(() => {
+    return !localStorage.getItem('vocabGateTutorialSeen');
+  });
+
+  const closeTutorial = useCallback(() => {
+    localStorage.setItem('vocabGateTutorialSeen', 'true');
+    setShowTutorial(false);
+  }, []);
 
   const currentWord = words[currentWordIndex]?.word?.toUpperCase() || '';
 
@@ -354,7 +568,7 @@ export default function VocabularyGate() {
                 let bgColor = 'bg-white/10';
                 if (status === 'correct') bgColor = 'bg-green-600';
                 else if (status === 'present') bgColor = 'bg-yellow-600';
-                else if (status === 'absent') bgColor = 'bg-gray-700';
+                else if (status === 'absent') bgColor = 'bg-[#616161]';
 
                 return (
                   <button
@@ -375,6 +589,26 @@ export default function VocabularyGate() {
         </div>
       </div>
     </div>
+
+      {/* Tutorial Overlay */}
+      <AnimatePresence>
+        {showTutorial && (
+          <VocabularyTutorial onClose={closeTutorial} difficulty={state.settings.difficulty} />
+        )}
+      </AnimatePresence>
+
+      {/* Tutorial Re-open Button (when not in tutorial) */}
+      {!showTutorial && (
+        <motion.button
+          onClick={() => setShowTutorial(true)}
+          className="fixed bottom-4 right-4 z-40 p-3 rounded-full bg-gradient-to-br from-[#9B4DCA] to-[#FF69B4] text-white shadow-lg shadow-purple-500/30 hover:scale-110 transition-transform"
+          title="Lihat Tutorial"
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <BookOpen className="w-5 h-5" />
+        </motion.button>
+      )}
 
       {/* Level Complete Modal */}
       <AnimatePresence>

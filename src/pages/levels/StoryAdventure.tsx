@@ -1,10 +1,104 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Star, RotateCcw, ArrowRight, BookOpen } from 'lucide-react';
+import { ChevronLeft, Star, RotateCcw, ArrowRight, BookOpen, X } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';
 import { adventureScenes as storyScenes, endings } from '@/data/story';
+
+// ─── Tutorial Steps ────────────────────────────────────────
+const getTutorialSteps = () => {
+  return [
+    {
+      id: 0,
+      title: '📖 Welcome to Story Adventure!',
+      description: 'Experience an interactive story where your choices shape the outcome. Read the dialogue and immerse yourself in the world!',
+      charText: "I'm Lexi, and I'll be guiding you through this story. Let's explore together! ✨",
+    },
+    {
+      id: 1,
+      title: '👆 How to Play',
+      description: 'Click or tap anywhere on the screen to advance the dialogue to the next line.',
+      charText: 'Take your time reading, then tap to continue when you are ready. 📖',
+    },
+    {
+      id: 2,
+      title: '🔀 Making Choices',
+      description: 'Sometimes you will be presented with choices. Your decisions will affect the story and determine which ending you get!',
+      charText: 'Think carefully before you choose! Every decision matters. 🤔',
+    },
+    {
+      id: 3,
+      title: '🏆 Endings & Score',
+      description: 'Your choices will earn you points. Collect enough points to unlock the Good or True ending. Beware of the Bad ending!',
+      charText: 'Aim for the True Ending! Good luck on your adventure! 🌟',
+    }
+  ];
+};
+
+// ─── Tutorial Component ─────────────────────────────────────
+function StoryTutorial({ onClose }: { onClose: () => void }) {
+  const steps = getTutorialSteps();
+  const [step, setStep] = useState(0);
+  const current = steps[step];
+  const isLast = step === steps.length - 1;
+
+  return (
+    <motion.div className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+      <motion.div key={step}
+        className="relative z-10 w-full max-w-lg mx-4 rounded-3xl bg-gradient-to-br from-[#1e1030] via-[#2B203C] to-[#1a0f28] border border-white/10 shadow-2xl overflow-hidden"
+        initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}>
+        
+        <div className="h-1 w-full bg-gradient-to-r from-[#9B4DCA] via-[#7B3FA0] to-[#FFE082]" />
+        
+        <div className="flex items-center justify-between px-5 pt-4 pb-2">
+          <div className="flex gap-1.5">
+            {steps.map((_, i) => (
+              <div key={i} className={`rounded-full transition-all duration-300 ${i === step ? 'w-6 h-2 bg-[#9B4DCA]' : i < step ? 'w-2 h-2 bg-[#9B4DCA]/40' : 'w-2 h-2 bg-white/20'}`} />
+            ))}
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex items-start gap-3 px-5 pb-3">
+          <motion.img src="/images/characters/lexi-normal.png" alt="Lexi"
+            className="w-14 h-14 rounded-full object-cover border-2 border-[#9B4DCA] flex-shrink-0 bg-[#2B203C]"
+            animate={{ scale: [1, 1.05, 1] }} transition={{ repeat: Infinity, duration: 2.5 }} />
+          <div className="bg-white/10 rounded-2xl rounded-tl-none px-4 py-2.5 flex-1 border border-[#9B4DCA]/30">
+            <p className="text-white/90 text-sm leading-relaxed">{current.charText}</p>
+          </div>
+        </div>
+
+        <div className="px-5 pb-4">
+          <h2 className="text-lg font-bold text-white mb-2">{current.title}</h2>
+          <p className="text-white/70 text-sm leading-relaxed whitespace-pre-line">
+            {current.description}
+          </p>
+        </div>
+
+        <div className="flex gap-3 px-5 pb-6 pt-1">
+          {step > 0 && (
+            <button onClick={() => setStep(s => s - 1)}
+              className="px-4 py-3 rounded-xl bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-all text-sm font-medium">
+              ← Back
+            </button>
+          )}
+          <button onClick={() => isLast ? onClose() : setStep(s => s + 1)}
+            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#9B4DCA] to-[#7B3FA0] text-white font-bold hover:opacity-90 hover:shadow-lg transition-all text-sm flex items-center justify-center gap-2">
+            {isLast ? 'Start Adventure!' : 'Next →'}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
 
 const characterColors: Record<string, string> = {
   Narrator: '#FFFFFF',
@@ -37,6 +131,15 @@ export default function StoryAdventure() {
   const [storyComplete, setStoryComplete] = useState(false);
   const [endingType, setEndingType] = useState<'bad' | 'good' | 'true'>('good');
 
+  const [showTutorial, setShowTutorial] = useState(() => {
+    return !localStorage.getItem('storyTutorialSeen');
+  });
+
+  const closeTutorial = useCallback(() => {
+    localStorage.setItem('storyTutorialSeen', 'true');
+    setShowTutorial(false);
+  }, []);
+
   // Calculate which scenes to show based on player choices
   const getScenesForPlaythrough = useCallback(() => {
     return storyScenes;
@@ -48,7 +151,7 @@ export default function StoryAdventure() {
   const currentDialogue = currentScene?.dialogues[dialogueIndex];
 
   useEffect(() => {
-    if (!currentDialogue) return;
+    if (!currentDialogue || showTutorial) return;
 
     setDisplayedText('');
     setIsTyping(true);
@@ -87,9 +190,10 @@ export default function StoryAdventure() {
     }, delay);
 
     return () => clearInterval(typeInterval);
-  }, [currentDialogue]);
+  }, [currentDialogue, showTutorial, state.settings.textSpeed]);
 
-  const handleAdvance = useCallback(() => {
+  const handleAdvance = useCallback((e?: React.MouseEvent) => {
+    if (showTutorial) return;
     playSound('click');
     if (isTyping) {
       setDisplayedText(currentDialogue?.text || '');
@@ -134,7 +238,7 @@ export default function StoryAdventure() {
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isTyping, showChoices, dialogueIndex, sceneIndex, currentScene, scenes.length, currentDialogue, totalScore, unlockAchievement, dispatch, state.player.endingsUnlocked]);
+  }, [isTyping, showChoices, dialogueIndex, sceneIndex, currentScene, scenes.length, currentDialogue, totalScore, unlockAchievement, dispatch, state.player.endingsUnlocked, showTutorial]);
 
   const handleChoice = useCallback((choiceIndex: number) => {
     playSound('click');
@@ -407,6 +511,29 @@ export default function StoryAdventure() {
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Tutorial Overlay */}
+      <AnimatePresence>
+        {showTutorial && (
+          <StoryTutorial onClose={closeTutorial} />
+        )}
+      </AnimatePresence>
+
+      {/* Tutorial Re-open Button */}
+      {!showTutorial && (
+        <motion.button
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowTutorial(true);
+          }}
+          className="absolute bottom-4 right-4 z-40 p-3 rounded-full bg-gradient-to-br from-[#9B4DCA] to-[#7B3FA0] text-white shadow-lg shadow-[#9B4DCA]/30 hover:scale-110 transition-transform pointer-events-auto"
+          title="View Tutorial"
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <BookOpen className="w-5 h-5" />
+        </motion.button>
+      )}
     </div>
   );
 }

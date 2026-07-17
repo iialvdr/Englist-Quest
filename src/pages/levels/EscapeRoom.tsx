@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Clock, RotateCcw, ArrowRight, KeyRound, Puzzle, CheckCircle, Lock, Lightbulb, Timer } from 'lucide-react';
+import { ChevronLeft, Clock, RotateCcw, ArrowRight, KeyRound, Puzzle, CheckCircle, Lock, Lightbulb, Timer, X, BookOpen } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';
@@ -17,6 +17,102 @@ interface ActivePuzzle {
   passage?: string;
   solved: boolean;
   userAnswer: string;
+}
+
+// ─── Tutorial Steps ────────────────────────────────────────
+const getTutorialSteps = (difficulty: 'easy' | 'medium' | 'hard', timeLimit: number) => {
+  const mins = Math.floor(timeLimit / 60);
+  const secs = timeLimit % 60;
+  const timeString = secs === 0 ? `${mins} minutes` : `${mins} minutes and ${secs} seconds`;
+
+  return [
+    {
+      id: 0,
+      title: '🔐 Welcome to Escape Room!',
+      description: 'You are trapped, and the only way out is to solve 5 language puzzles before the timer runs out!',
+      charText: "I'm Lexi! Let's get out of here. You need to think fast! ⏱️",
+    },
+    {
+      id: 1,
+      title: '🧩 Various Puzzles',
+      description: 'You will face Grammar, Vocabulary, Reading, and Word puzzles. Some are multiple choice, and some require you to type the answer!',
+      charText: 'Pay close attention to the instructions for each puzzle! 🧐',
+    },
+    {
+      id: 2,
+      title: '⏰ Beat the Clock',
+      description: `You have ${timeString} to solve all 5 puzzles.`,
+      charText: `In ${difficulty.toUpperCase()} mode, time is of the essence! Don't let the clock hit zero! ⌛`,
+    },
+    {
+      id: 3,
+      title: '🎒 Using Items',
+      description: 'Stuck? Use items from your inventory! "Hint" will reveal a clue, and "Time Freeze" will add 60 seconds to your timer.',
+      charText: 'Use your items wisely—they might just save you! Good luck! 🔑',
+    }
+  ];
+};
+
+// ─── Tutorial Component ─────────────────────────────────────
+function EscapeTutorial({ onClose, difficulty, timeLimit }: { onClose: () => void, difficulty: 'easy' | 'medium' | 'hard', timeLimit: number }) {
+  const steps = getTutorialSteps(difficulty, timeLimit);
+  const [step, setStep] = useState(0);
+  const current = steps[step];
+  const isLast = step === steps.length - 1;
+
+  return (
+    <motion.div className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+      <motion.div key={step}
+        className="relative z-10 w-full max-w-lg mx-4 rounded-3xl bg-gradient-to-br from-[#1e1030] via-[#2B203C] to-[#1a0f28] border border-white/10 shadow-2xl overflow-hidden"
+        initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}>
+        
+        <div className="h-1 w-full bg-gradient-to-r from-[#FFE082] via-[#FFB300] to-[#FF00FF]" />
+        
+        <div className="flex items-center justify-between px-5 pt-4 pb-2">
+          <div className="flex gap-1.5">
+            {steps.map((_, i) => (
+              <div key={i} className={`rounded-full transition-all duration-300 ${i === step ? 'w-6 h-2 bg-[#FFE082]' : i < step ? 'w-2 h-2 bg-[#FFE082]/40' : 'w-2 h-2 bg-white/20'}`} />
+            ))}
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg bg-white/10 text-white/60 hover:bg-white/20 hover:text-white transition-all">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex items-start gap-3 px-5 pb-3">
+          <motion.img src="/images/characters/lexi-normal.png" alt="Lexi"
+            className="w-14 h-14 rounded-full object-cover border-2 border-[#FFE082] flex-shrink-0 bg-[#2B203C]"
+            animate={{ scale: [1, 1.05, 1] }} transition={{ repeat: Infinity, duration: 2.5 }} />
+          <div className="bg-white/10 rounded-2xl rounded-tl-none px-4 py-2.5 flex-1 border border-[#FFE082]/30">
+            <p className="text-white/90 text-sm leading-relaxed">{current.charText}</p>
+          </div>
+        </div>
+
+        <div className="px-5 pb-4">
+          <h2 className="text-lg font-bold text-white mb-2">{current.title}</h2>
+          <p className="text-white/70 text-sm leading-relaxed whitespace-pre-line">
+            {current.description}
+          </p>
+        </div>
+
+        <div className="flex gap-3 px-5 pb-6 pt-1">
+          {step > 0 && (
+            <button onClick={() => setStep(s => s - 1)}
+              className="px-4 py-3 rounded-xl bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-all text-sm font-medium">
+              ← Back
+            </button>
+          )}
+          <button onClick={() => isLast ? onClose() : setStep(s => s + 1)}
+            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#FFE082] to-[#FFB300] text-[#2B203C] font-bold hover:opacity-90 hover:shadow-lg transition-all text-sm flex items-center justify-center gap-2">
+            {isLast ? 'Start Escape!' : 'Next →'}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
 }
 
 export default function EscapeRoom() {
@@ -38,6 +134,17 @@ export default function EscapeRoom() {
   const [showLevelComplete, setShowLevelComplete] = useState(false);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
 
+  const [showTutorial, setShowTutorial] = useState(() => {
+    return !localStorage.getItem('escapeTutorialSeen');
+  });
+  
+  const initialTimeLimit = state.settings.difficulty === 'easy' ? 400 : state.settings.difficulty === 'hard' ? 200 : 300;
+
+  const closeTutorial = useCallback(() => {
+    localStorage.setItem('escapeTutorialSeen', 'true');
+    setShowTutorial(false);
+  }, []);
+
   useEffect(() => {
     const shuffled = shuffleArray(escapePuzzles).slice(0, 5);
     setPuzzles(shuffled.map((p, i) => ({
@@ -55,7 +162,7 @@ export default function EscapeRoom() {
 
   // Timer
   useEffect(() => {
-    if (gameStatus !== 'playing') return;
+    if (gameStatus !== 'playing' || showTutorial) return;
 
     const timer = setInterval(() => {
       setTimeLeft(prev => {
@@ -72,7 +179,7 @@ export default function EscapeRoom() {
 
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameStatus]);
+  }, [gameStatus, showTutorial]);
 
   const currentPuzzle = puzzles[currentPuzzleIndex];
 
@@ -533,6 +640,26 @@ export default function EscapeRoom() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Tutorial Overlay */}
+      <AnimatePresence>
+        {showTutorial && (
+          <EscapeTutorial onClose={closeTutorial} difficulty={state.settings.difficulty} timeLimit={initialTimeLimit} />
+        )}
+      </AnimatePresence>
+
+      {/* Tutorial Re-open Button */}
+      {!showTutorial && (
+        <motion.button
+          onClick={() => setShowTutorial(true)}
+          className="fixed bottom-4 right-4 z-40 p-3 rounded-full bg-gradient-to-br from-[#FFE082] to-[#FFB300] text-[#2B203C] shadow-lg shadow-[#FFB300]/30 hover:scale-110 transition-transform"
+          title="View Tutorial"
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <BookOpen className="w-5 h-5" />
+        </motion.button>
+      )}
     </div>
   );
 }
