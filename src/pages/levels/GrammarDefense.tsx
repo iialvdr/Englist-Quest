@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Heart, Swords, Shield, Zap, Star, RotateCcw, ArrowRight, BookOpen, X, Trophy } from 'lucide-react';
+import { ChevronLeft, Heart, Swords, Shield, Zap, Star, RotateCcw, ArrowRight, BookOpen, X } from 'lucide-react';
 import { useGame } from '@/context/GameContext';
 import { useSoundManager } from '@/hooks/useSoundManager';
 import confetti from 'canvas-confetti';

@@ -192,7 +192,7 @@ export default function StoryAdventure() {
     return () => clearInterval(typeInterval);
   }, [currentDialogue, showTutorial, state.settings.textSpeed]);
 
-  const handleAdvance = useCallback((e?: React.MouseEvent) => {
+  const handleAdvance = useCallback(() => {
     if (showTutorial) return;
     playSound('click');
     if (isTyping) {
